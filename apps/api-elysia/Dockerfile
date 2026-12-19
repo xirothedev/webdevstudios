@@ -3,7 +3,7 @@
 # ponytail: single-stage install + run src with bun (bun needs no build step).
 # api's layered cache stages only matter for prod deploys; this Mirror boots from src.
 
-FROM oven/bun:1.3.14-alpine AS base
+FROM oven/bun:1.5.0-alpine AS base
 WORKDIR /app
 
 COPY package.json bun.lock ./

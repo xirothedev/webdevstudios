@@ -1,5 +1,5 @@
 # Base stage with Bun
-FROM oven/bun:1.3.14-alpine AS base
+FROM oven/bun:1.5.0-alpine AS base
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
