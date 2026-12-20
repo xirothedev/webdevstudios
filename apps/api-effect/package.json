@@ -10,30 +10,30 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "test": "bun test ./src",
-    "lint": "bun x --bun --no-install oxlint --fix .",
+    "lint": "bun lint --no-script --fix .",
     "typecheck": "bun check",
     "prisma:generate": "bun x --bun prisma generate",
     "format": "bun x --bun --no-install prettier --write \"src/**/*.ts\""
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1120.0",
-    "@effect/platform-bun": "4.0.0-rc.112",
-    "@prisma/adapter-pg": "^7.10.0",
-    "@prisma/client": "^7.10.0",
-    "@prisma/client-runtime-utils": "^7.10.0",
-    "argon2": "^0.45.1",
-    "effect": "4.0.0-rc.112",
-    "jose": "^6.2.10",
-    "nodemailer": "^9.0.6",
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@effect/platform-bun": "4.2.1",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@prisma/client-runtime-utils": "^7.10.1",
+    "argon2": "^0.45.3",
+    "effect": "4.2.1",
+    "jose": "^6.3.1",
+    "nodemailer": "^9.1.1",
     "qrcode": "^1.5.4",
     "speakeasy": "^2.0.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.0",
-    "@types/nodemailer": "^8.0.1",
+    "@types/bun": "^1.5.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
     "@types/speakeasy": "^2.0.10",
     "dotenv": "^17.4.2",
-    "prisma": "^7.8.0"
+    "prisma": "^7.10.1"
   }
 }

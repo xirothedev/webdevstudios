@@ -20,7 +20,7 @@ export class Db extends Context.Service<Db, { readonly client: DatabaseClient }>
 export const DbLive = Layer.effect(
   Db,
   Effect.gen(function* () {
-    const connectionString = yield* Config.string('DATABASE_URL');
+    const connectionString = yield* Config.String('DATABASE_URL');
     const client = yield* Effect.acquireRelease(
       Effect.sync(() => createClient(connectionString)),
       (c) => Effect.tryPromise(() => c.$disconnect()).pipe(Effect.ignore),

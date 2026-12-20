@@ -1,4 +1,4 @@
-import { HttpApi } from 'effect/unstable/httpapi';
+import { HttpApi } from 'effect/http-api';
 
 // Per-group endpoint declarations live beside their handlers (routes/*.ts).
 // Each route file also exports a single-group HttpApi copy for its builder;

@@ -15,7 +15,7 @@ module.exports = {
     if (files.length === 0) return [];
     const rootFiles = toRootFiles(files).map(shellQuote);
     return [
-      `bun --bun node_modules/.bin/oxlint --fix ${rootFiles.join(' ')}`,
+      `bun lint --no-script --fix ${rootFiles.join(' ')}`,
       `bun --bun node_modules/.bin/prettier --write ${rootFiles.join(' ')}`,
     ];
   },

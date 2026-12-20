@@ -28,7 +28,6 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 
 /**
@@ -147,7 +146,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
   private readonly isProduction: boolean;
 
-  constructor(private readonly configService?: ConfigService) {
+  constructor() {
     this.isProduction = process.env.NODE_ENV === 'production';
   }
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import speakeasy from 'speakeasy';
 import { Layer } from 'effect';
-import { HttpRouter } from 'effect/unstable/http';
+import { HttpRouter } from 'effect/http';
 import * as BunHttpServer from '@effect/platform-bun/BunHttpServer';
 
 // Fail fast on the closed port so getRedis() resolves null instead of hanging.

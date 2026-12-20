@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { Effect } from 'effect';
-import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/unstable/http';
+import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { safeEqual } from './util';
 import { isRecord } from './validate';

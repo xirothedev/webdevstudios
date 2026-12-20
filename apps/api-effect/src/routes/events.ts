@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from 'effect/unstable/httpapi';
+import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
 
 import { wrap, bodyOf } from '../lib/http';
 import { EventType, type Event } from '../generated/prisma/client';

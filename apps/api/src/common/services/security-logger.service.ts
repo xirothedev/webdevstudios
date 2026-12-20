@@ -55,7 +55,6 @@ export interface SecurityEvent {
 @Injectable()
 export class SecurityLoggerService {
   private readonly logger: winston.Logger;
-  private readonly alertThreshold: number;
   private readonly logToDatabase: boolean;
   private readonly nestLogger = new Logger(SecurityLoggerService.name);
 
@@ -63,7 +62,6 @@ export class SecurityLoggerService {
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
   ) {
-    this.alertThreshold = this.configService.get<number>('SECURITY_ALERT_THRESHOLD', 5);
     this.logToDatabase = this.configService.get<boolean>('LOG_TO_DATABASE', true);
 
     // Setup Winston logger

@@ -25,7 +25,6 @@ runs:
       with:
         path: |
           .turbo
-          node_modules/.cache/turbo
         key: turbo-${{ github.job }}-${{ github.sha }}
         restore-keys: |
           turbo-${{ github.job }}-
