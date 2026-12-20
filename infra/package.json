@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "test": "bun test",
-    "cdk": "bunx --bun cdk"
+    "cdk": "bun x --bun cdk"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

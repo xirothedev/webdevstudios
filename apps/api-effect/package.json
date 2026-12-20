@@ -10,9 +10,10 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "test": "bun test ./src",
-    "lint": "bunx --bun --no-install oxlint --fix .",
-    "prisma:generate": "bunx --bun prisma generate",
-    "format": "bunx --bun --no-install prettier --write \"src/**/*.ts\""
+    "lint": "bun x --bun --no-install oxlint --fix .",
+    "typecheck": "bun check",
+    "prisma:generate": "bun x --bun prisma generate",
+    "format": "bun x --bun --no-install prettier --write \"src/**/*.ts\""
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1120.0",

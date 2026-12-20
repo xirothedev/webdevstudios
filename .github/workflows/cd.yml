@@ -83,4 +83,4 @@ jobs:
           CDK_DEFAULT_REGION: ap-southeast-1
         run: |
           bun install --frozen-lockfile
-          bunx --bun cdk deploy --all --require-approval never -c tag=${{ github.ref_name }}
+          bun x --bun cdk deploy --all --require-approval never -c tag=${{ github.ref_name }}
