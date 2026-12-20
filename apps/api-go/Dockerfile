@@ -11,7 +11,7 @@ COPY apps/api-go/ .
 RUN go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=builder /out/server /server
+COPY --from=builder --chown=65532:65532 /out/server /server
 ENV PORT=4000
 EXPOSE 4000
 USER nonroot

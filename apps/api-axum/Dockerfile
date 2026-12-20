@@ -11,8 +11,8 @@ RUN cargo build --release --locked && strip target/release/api-axum
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
-COPY --from=builder /src/target/release/api-axum /usr/local/bin/api-axum
-COPY --from=builder /src/templates /templates
+COPY --from=builder --chown=nobody:nogroup /src/target/release/api-axum /usr/local/bin/api-axum
+COPY --from=builder --chown=nobody:nogroup /src/templates /templates
 ENV PORT=4000
 EXPOSE 4000
 USER nobody

@@ -20,6 +20,6 @@ ENV VITE_API_URL=$VITE_API_URL VITE_SITE_URL=$VITE_SITE_URL VITE_CDN_URL=$VITE_C
 RUN bun run --cwd apps/web-vue build
 
 FROM nginx:1-alpine
-COPY --from=builder /app/apps/web-vue/dist /usr/share/nginx/html
+COPY --from=builder --chown=nginx:nginx /app/apps/web-vue/dist /usr/share/nginx/html
 COPY apps/web-vue/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
