@@ -9,8 +9,14 @@ runs:
   steps:
     - uses: oven-sh/setup-bun@v2
       with:
-        # ponytail: pin to the version that wrote bun.lock — 'latest' drifts and breaks --frozen-lockfile
+        # ponytail: pin to the version that wrote bun.lock - 'latest' drifts and breaks --frozen-lockfile
         bun-version: 1.5.0
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-${{ runner.os }}-
     - run: bun install --frozen-lockfile
       shell: bash
     # Turbo's local task cache shared across jobs and runs; turbo validates

@@ -14,16 +14,25 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Optional remote cache. Jobs stay green when these are empty: turbo falls
+  # back to the local cache, which the workflow restores via actions/cache.
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+
 jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
       go: ${{ steps.filter.outputs.go }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -33,7 +42,8 @@ jobs:
               - 'apps/api-go/**'
               - 'apps/api-elysia/**'
               - 'apps/web/**'
-              - 'apps/api-elysia/**'
+              - 'apps/web-vue/**'
+              - 'apps/api-effect/**'
               - 'packages/**'
               - 'turbo.json'
               - 'bun.lock'
@@ -47,42 +57,78 @@ jobs:
               - '.github/actions/**'
 
   lint:
-    name: Lint
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
+    name: Lint & typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # --affected needs history to diff against the base commit.
+          fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/setup-bun-node
-      - run: bun x --bun --no-install turbo run lint
+      - name: Turbo lint + typecheck
+        run: >-
+          bun x --bun --no-install turbo run lint typecheck
+          ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
+          --continue=dependencies-successful --log-order=grouped --summarize
       - run: bun run format:check
       - run: bun run lint:boundaries
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: turbo-runs-lint
+          path: .turbo/runs
+          retention-days: 7
 
   test:
     name: Test
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/setup-bun-node
-      - run: bun x --bun --no-install turbo run test
+      - name: Turbo test
+        run: >-
+          bun x --bun --no-install turbo run test
+          ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
+          --continue=dependencies-successful --log-order=grouped --summarize
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: turbo-runs-test
+          path: .turbo/runs
+          retention-days: 7
 
   build:
     name: Build
     needs: [changes, lint, test]
-    if: needs.changes.outputs.app == 'true' && !cancelled()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/setup-bun-node
-      - run: bun x --bun --no-install turbo run build
+      - name: Turbo build
+        run: >-
+          bun x --bun --no-install turbo run build
+          ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
+          --continue=dependencies-successful --log-order=grouped --summarize
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: turbo-runs-build
+          path: .turbo/runs
+          retention-days: 7
 
   storage-smoke:
     name: Storage smoke (LocalStack)
@@ -137,7 +183,7 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: apps/api-go/go.mod
       - name: Run Go tests
