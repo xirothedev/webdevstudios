@@ -1,11 +1,11 @@
-import nodemailer from 'nodemailer';
+import nodemailer, {type Transporter} from 'nodemailer';
 
 // Gmail STARTTLS with app password, mirrors api-go mailer.go.
 // null = not configured; callers degrade (register logs, reset throws 500).
 
-let transport: nodemailer.Transporter | null | undefined;
+let transport: Transporter | null | undefined;
 
-function getTransport(): nodemailer.Transporter | null {
+function getTransport(): Transporter | null {
   if (transport === undefined) {
     transport = null;
     const user = process.env.MAIL_USER;
