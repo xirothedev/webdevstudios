@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "plugins": ["react", "react_perf", "typescript", "import", "jest", "vitest"],
+  "plugins": ["react", "nextjs", "typescript", "import", "jest", "vitest"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -40,6 +40,59 @@
         "vitest/valid-title": "off",
         "vitest/require-mock-type-parameters": "off"
       }
+    },
+    {
+      // CLI scripts and Prisma seeds report progress to stdout; they are not app code.
+      "files": ["apps/api/prisma/**", "apps/api/scripts/**", "apps/web/scripts/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      // These loops must stay sequential: each iteration depends on the previous
+      // database write or external call (stock reservation, MFA counters, uploads).
+      "files": [
+        "apps/api/prisma/blog.seed.ts",
+        "apps/api/scripts/rewrite-media-urls-to-keys.ts",
+        "apps/api/scripts/upload-blog-content.ts",
+        "apps/api/src/auth/repo/mfa.repo.ts",
+        "apps/api/src/orders/schedulers/order-expiration.scheduler.ts",
+        "apps/api/src/products/repo/product.repo.ts",
+        "apps/api/src/products/services/products.service.ts",
+        "apps/web/scripts/convert-png-to-webp.ts"
+      ],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      // CDK constructs are declarative side effects; binding every construct only
+      // creates unused locals (see prod-stack's Secret and Budget).
+      "files": ["infra/**"],
+      "rules": {
+        "no-new": "off"
+      }
+    },
+    {
+      // Arbitrary markdown/MDX and remote media URLs have no known dimensions or
+      // configured host, so next/image cannot replace the plain img element.
+      "files": [
+        "apps/web/src/components/shop/ProductDescription.tsx",
+        "apps/web/src/components/shop/ReviewItem.tsx",
+        "apps/web/src/app/mdx-components.tsx",
+        "apps/web/src/app/cart/CartContent.tsx"
+      ],
+      "rules": {
+        "nextjs/no-img-element": "off"
+      }
+    },
+    {
+      // Random decorative positions are generated after mount on purpose: generating
+      // them during render makes the server and client markup disagree (hydration).
+      "files": ["apps/web/src/app/generation/page.tsx", "apps/web/src/app/not-found.tsx"],
+      "rules": {
+        "react/set-state-in-effect": "off"
+      }
     }
   ],
   "ignorePatterns": [
@@ -52,6 +105,6 @@
     "build/**",
     "www/**",
     "test-results/**",
-    ".expo/**"
+    "**/next-env.d.ts"
   ]
 }

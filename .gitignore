@@ -56,12 +56,7 @@ next-env.d.ts
 *.swo
 *~
 
-# Go twin local secrets
-apps/api-go/.env
-
 # build artifacts
-apps/api-go/server
-apps/api-go/api-go
 *.exe
 infra/cdk.out
 

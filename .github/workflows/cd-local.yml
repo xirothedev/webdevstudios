@@ -4,8 +4,8 @@ name: CD Rehearsal (LocalStack)
 # Not a live `cdk deploy` against LocalStack: the bootstrap-ECR lookup at
 # synth time refuses endpoint overrides, and ECR/ECS push + blue/green are
 # Pro-only services. S3-level simulator coverage lives in ci.yml's
-# storage-smoke job. What actually breaks real deploys — Dockerfiles, the
-# CDK app, the BucketDeployment asset — is fully covered here.
+# storage-smoke job. What actually breaks real deploys — Dockerfiles and the
+# CDK app — is fully covered here.
 
 on:
   push:
@@ -33,12 +33,6 @@ jobs:
             dockerfile: apps/api/Dockerfile
           - app: web
             dockerfile: apps/web/Dockerfile
-          - app: api-go
-            dockerfile: apps/api-go/Dockerfile
-          - app: api-axum
-            dockerfile: apps/api-axum/Dockerfile
-          - app: api-elysia
-            dockerfile: apps/api-elysia/Dockerfile
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -51,14 +45,12 @@ jobs:
           cache-to: type=gha,mode=max,scope=rehearsal-${{ matrix.app }}
 
   cdk-app:
-    name: CDK app + static assets
+    name: CDK app
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-bun-node
-      - name: Build web-vue static bundle (BucketDeployment asset)
-        run: bun run --cwd apps/web-vue build
       - name: Typecheck and stack tests (offline CDK Template assertions)
         run: |
           bun run --cwd infra typecheck

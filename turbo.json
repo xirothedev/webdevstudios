@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalDependencies": [".env", ".env.*local", ".oxlintrc.json"],
+  "globalDependencies": [".env", ".env.*local", ".oxlintrc.json", ".oxfmtrc.json"],
   "globalEnv": ["NODE_ENV", "CI"],
   "cacheMaxAge": "14d",
   "futureFlags": {
@@ -34,11 +34,6 @@
         "PORT"
       ]
     },
-    "lint": {
-      "dependsOn": ["^lint"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
-      "outputs": []
-    },
     "typecheck": {
       "dependsOn": ["^typecheck"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
@@ -71,10 +66,6 @@
       ]
     },
     "clean": {
-      "cache": false
-    },
-    "api-axum#build": {
-      "dependsOn": ["^build"],
       "cache": false
     }
   }

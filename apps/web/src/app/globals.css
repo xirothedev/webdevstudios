@@ -100,11 +100,7 @@ body {
   color: #000000;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  font-family:
-    var(--font-inter),
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
 /* WebDev Studios Color Variables */

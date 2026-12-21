@@ -32,8 +32,6 @@ import remarkGfm from 'remark-gfm';
  */
 export async function compileMarkdownToMDX(markdown: string, components?: MDXComponents) {
   try {
-    console.log('compileMarkdownToMDX: Starting compilation, markdown length:', markdown.length);
-
     const { content } = await compileMDX({
       source: markdown,
       components,
@@ -51,8 +49,6 @@ export async function compileMarkdownToMDX(markdown: string, components?: MDXCom
         },
       },
     });
-
-    console.log('compileMarkdownToMDX: Compilation successful');
 
     return content;
   } catch (error) {

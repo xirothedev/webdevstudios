@@ -72,7 +72,7 @@ export function ProductImageGallery({ images, badge }: ProductImageGalleryProps)
         <div className="mt-4 flex gap-3">
           {images.map((image, index) => (
             <button
-              key={index}
+              key={image.src}
               onClick={() => setSelectedImageIndex(index)}
               className={cn(
                 'relative h-20 w-20 cursor-pointer overflow-hidden rounded-xl border-2 transition-all duration-200',

@@ -22,7 +22,7 @@
 
 'use client';
 
-import { createContext } from 'react';
+import { createContext, useMemo } from 'react';
 
 import { useCurrentUser } from '@/lib/api/hooks/use-auth';
 
@@ -37,11 +37,10 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: user, isLoading } = useCurrentUser();
 
-  const value: AuthContextType = {
-    user,
-    isAuthenticated: !!user,
-    isLoading,
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({ user, isAuthenticated: !!user, isLoading }),
+    [user, isLoading],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

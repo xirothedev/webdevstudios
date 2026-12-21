@@ -23,12 +23,12 @@
 'use client';
 
 import * as Dialog from '@radix-ui/react-dialog';
-import CodeBlock from '@tiptap/extension-code-block';
-import Link from '@tiptap/extension-link';
-import Placeholder from '@tiptap/extension-placeholder';
+import { CodeBlock } from '@tiptap/extension-code-block';
+import { Link } from '@tiptap/extension-link';
+import { Placeholder } from '@tiptap/extension-placeholder';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import { StarterKit } from '@tiptap/starter-kit';
 import {
   Bold,
   Code,
@@ -225,12 +225,12 @@ export function MarkdownEditor({
     content: value || '',
     editable: !disabled,
     immediatelyRender: false,
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor: updatedEditor }) => {
       if (isUpdatingFromProp.current) {
         return;
       }
-      if (editor.markdown) {
-        const markdown = editor.markdown.serialize(editor.getJSON());
+      if (updatedEditor.markdown) {
+        const markdown = updatedEditor.markdown.serialize(updatedEditor.getJSON());
         onChange(markdown);
       }
     },

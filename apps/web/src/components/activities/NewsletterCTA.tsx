@@ -28,7 +28,6 @@ export function NewsletterCTA() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     // Placeholder - no API integration
-    console.log('Newsletter subscription placeholder');
   };
 
   return (

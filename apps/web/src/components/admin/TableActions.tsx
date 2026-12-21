@@ -73,9 +73,9 @@ export function TableActions({ onView, onEdit, onDelete, customActions }: TableA
         {customActions && customActions.length > 0 && (
           <>
             <DropdownMenuSeparator className="bg-wds-accent/20" />
-            {customActions.map((action, index) => (
+            {customActions.map((action) => (
               <DropdownMenuItem
-                key={index}
+                key={action.label}
                 onClick={action.onClick}
                 variant={action.variant}
                 className="focus:bg-wds-accent/10 focus:text-wds-text"

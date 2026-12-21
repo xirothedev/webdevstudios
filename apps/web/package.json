@@ -9,22 +9,13 @@
     "dev": "NODE_OPTIONS='--no-deprecation' bun x --bun --no-install next dev --turbo",
     "build": "bun x --bun --no-install next build --webpack",
     "start": "bun x --bun --no-install next start",
-    "lint": "bun x --bun --no-install eslint",
     "typecheck": "bun check",
     "test": "bun test --pass-with-no-tests",
-    "format": "bun x --bun --no-install prettier --write \"**/*.{js,jsx,ts,tsx,json,css,scss}\"",
-    "format:check": "bun x --bun --no-install prettier --check \"**/*.{js,jsx,ts,tsx,json,css,scss}\"",
     "analyze": "bun x --bun --no-install next experimental-analyze",
     "debug": "bun x --bun --no-install next dev --inspect",
     "convert:png-to-webp": "bun scripts/convert-png-to-webp.ts",
     "convert:png-to-webp:delete": "bun scripts/convert-png-to-webp.ts --delete-original",
     "migrate:tailwind": "bun x --bun @tailwindcss/upgrade"
-  },
-  "reactDoctor": {
-    "rules": {
-      "react-doctor/no-giant-component": "off",
-      "react-doctor/prefer-dynamic-import": "off"
-    }
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.24",
@@ -74,16 +65,10 @@
     "@types/react-big-calendar": "^1.16.3",
     "@types/react-dom": "^19.3.0",
     "babel-plugin-react-compiler": "1.0.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.2.6",
-    "eslint-config-prettier": "^10.2.0",
-    "prettier": "^3.10.3",
-    "prettier-plugin-tailwindcss": "^0.8.1",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "tw-animate-css": "^1.5.0",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript": "^6.0.3"
   }
 }

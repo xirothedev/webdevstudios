@@ -29,7 +29,6 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
-      go: ${{ steps.filter.outputs.go }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -38,26 +37,17 @@ jobs:
           filters: |
             app:
               - 'apps/api/**'
-              - 'apps/api-axum/**'
-              - 'apps/api-go/**'
-              - 'apps/api-elysia/**'
               - 'apps/web/**'
-              - 'apps/web-vue/**'
-              - 'apps/api-effect/**'
               - 'packages/**'
               - 'turbo.json'
               - 'bun.lock'
-              - '**/Cargo.lock'
-              - '**/Cargo.toml'
-              - '.github/workflows/ci.yml'
-              - '.github/actions/**'
-            go:
-              - 'apps/api-go/**'
+              - '.oxlintrc.json'
+              - '.oxfmtrc.json'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
 
   lint:
-    name: Lint & typecheck
+    name: Format, lint & typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -66,15 +56,17 @@ jobs:
           # --affected needs history to diff against the base commit.
           fetch-depth: 0
           filter: blob:none
-      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/setup-bun-node
-      - name: Turbo lint + typecheck
+      - name: Format check
+        run: bun run format:check
+      - name: Lint
+        run: bun run lint
+      - name: Turbo typecheck
         run: >-
-          bun x --bun --no-install turbo run lint typecheck
+          bun x --bun --no-install turbo run typecheck
           ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
           --continue=dependencies-successful --log-order=grouped --summarize
-      - run: bun run format:check
-      - run: bun run lint:boundaries
+      - run: bun run lint:app-boundaries
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -91,7 +83,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/setup-bun-node
       - name: Turbo test
         run: >-
@@ -116,7 +107,6 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - uses: ./.github/actions/setup-rust
       - uses: ./.github/actions/setup-bun-node
       - name: Turbo build
         run: >-
@@ -160,36 +150,3 @@ jobs:
       - name: Smoke StorageService against LocalStack
         working-directory: apps/api
         run: bun run smoke:localstack
-
-  go-test:
-    name: Go Test
-    needs: changes
-    if: needs.changes.outputs.go == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: wds_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: apps/api-go/go.mod
-      - name: Run Go tests
-        working-directory: apps/api-go
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/wds_test
-        run: |
-          go build ./...
-          go test ./... -count=1

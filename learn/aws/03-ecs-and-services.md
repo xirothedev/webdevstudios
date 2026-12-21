@@ -13,7 +13,7 @@
 
 1. ECS → Clusters → webdev-prod: 2 service, mỗi service desired 2/2 tasks RUNNING.
 2. Nhấn vào 1 task → xem Network: ENI private IP, security group.
-3. ECS → webdev-lab → Service api-go → Auto scaling tab: 2 scheduled actions (Wake/Sleep).
+3. ECS → cluster → Service → Auto scaling tab: 2 scheduled actions (Wake/Sleep).
 4. CloudWatch → Log groups → `/ecs/api/...`: log thật từ app.
 
 ## Code

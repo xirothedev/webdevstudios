@@ -350,7 +350,7 @@ export default function GenerationPage() {
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {starPositions.map((star, i) => (
             <div
-              key={i}
+              key={`${star.left}-${star.top}`}
               className="animate-float absolute"
               style={{
                 left: `${star.left}%`,

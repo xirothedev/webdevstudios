@@ -283,9 +283,9 @@ export function useOAuth() {
     setIsLoading(true);
 
     // Get redirect URL from query params
-    const redirectUrl = getRedirectUrlFromQuery();
-    const oauthUrl = redirectUrl
-      ? `${API_URL}/auth/oauth/${provider}?${new URLSearchParams({ redirect_url: redirectUrl }).toString()}`
+    const redirectFromQuery = getRedirectUrlFromQuery();
+    const oauthUrl = redirectFromQuery
+      ? `${API_URL}/auth/oauth/${provider}?${new URLSearchParams({ redirect_url: redirectFromQuery }).toString()}`
       : `${API_URL}/auth/oauth/${provider}`;
 
     // Calculate popup position (center of screen)

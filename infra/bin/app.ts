@@ -1,6 +1,5 @@
 import { App } from 'aws-cdk-lib';
 import { Node } from 'constructs';
-import { LabStack } from '../lib/lab-stack';
 import { NetworkStack } from '../lib/network-stack';
 import { OidcStack } from '../lib/oidc-stack';
 import { ProdStack } from '../lib/prod-stack';
@@ -33,5 +32,3 @@ const prod = new ProdStack(app, 'webdev-prod', {
   env,
 });
 prod.addDependency(waf);
-
-new LabStack(app, 'webdev-lab', { network, tag, env });

@@ -24,7 +24,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { AuthLayout } from '@/components/auth/AuthLayout';
@@ -46,7 +46,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -58,7 +58,7 @@ export default function LoginPage() {
   });
 
   const loginMutation = useLogin();
-  const rememberMe = watch('rememberMe');
+  const rememberMe = useWatch({ control, name: 'rememberMe' });
 
   const onSubmit = (data: LoginFormData) => {
     loginMutation.mutate(data);

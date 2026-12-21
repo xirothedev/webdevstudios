@@ -25,7 +25,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -66,7 +66,6 @@ export function ProductEditor({ productId, onSave, onCancel }: ProductEditorProp
     control,
     formState: { errors, isSubmitting },
     reset,
-    watch,
   } = useForm<ProductFormData>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
@@ -78,7 +77,7 @@ export function ProductEditor({ productId, onSave, onCancel }: ProductEditorProp
   });
 
   // Watch name for dynamic header
-  const watchedName = watch('name');
+  const watchedName = useWatch({ control, name: 'name' });
 
   // Reset form when product data is loaded
   useEffect(() => {
@@ -116,8 +115,6 @@ export function ProductEditor({ productId, onSave, onCancel }: ProductEditorProp
   }
 
   const onSubmit = (data: ProductFormData) => {
-    console.log(data);
-
     updateMutation.mutate({
       name: data.name.trim(),
       description: data.description || '',

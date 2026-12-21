@@ -118,9 +118,9 @@ export function Hero() {
 
                 {/* Chart Placeholder */}
                 <div className="from-wds-accent/5 relative flex h-48 w-full items-end gap-2 overflow-hidden rounded-lg border border-white/5 bg-linear-to-b to-transparent px-4 pb-2">
-                  {[40, 60, 45, 80, 55, 90, 70, 60, 50, 75, 85, 95].map((h, i) => (
+                  {[40, 60, 45, 80, 55, 90, 70, 62, 50, 75, 85, 95].map((h, i) => (
                     <div
-                      key={i}
+                      key={h}
                       style={{ height: `${h}%`, animationDelay: `${0.5 + i * 0.05}s` }}
                       className="bg-wds-accent/40 animate-in grow-in-50 fill-mode-backwards hover:bg-wds-accent/60 flex-1 origin-bottom rounded-t-sm transition-colors duration-700"
                     ></div>

@@ -105,9 +105,9 @@ By participating in this project, you agree to:
 
 ### Code Style
 
-- **Formatting**: Prettier (auto-format on save)
-- **Linting**: ESLint (must pass before commit)
-- **Imports**: Sorted with simple-import-sort
+- **Formatting**: Oxfmt via `bun fmt` (run before commit)
+- **Linting**: Oxlint via `bun run lint` (must pass before commit)
+- **Imports**: Keep the manual order below (Oxfmt does not sort imports)
 - **Comments**: English only, JSDoc for public APIs
 
 ### Import Order
