@@ -17,7 +17,9 @@ COPY infra/package.json ./infra/
 COPY apps/api/prisma.config.ts ./apps/api/
 COPY apps/api/prisma ./apps/api/prisma
 COPY apps/api/tsconfig.json ./apps/api/
-RUN bun install --frozen-lockfile --ignore-scripts --linker isolated
+ENV CI=true
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --ignore-scripts --linker isolated
 
 # Builder stage
 FROM base AS builder
@@ -28,9 +30,10 @@ COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY . .
 
-# Build the web app with Bun
+# Build the web app with Bun; keep Next's compiler cache across builds
 WORKDIR /app/apps/web
-RUN bun run build
+RUN --mount=type=cache,target=/app/apps/web/.next/cache \
+    bun run build
 WORKDIR /app
 
 # Production runner stage
@@ -53,5 +56,8 @@ EXPOSE 3000
 
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD bun -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)).then(()=>process.exit(0)).catch(()=>process.exit(1))"
 
 CMD ["bun", "apps/web/server.js"]

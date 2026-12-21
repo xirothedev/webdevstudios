@@ -3,7 +3,7 @@ FROM oven/bun:1.5.0-alpine AS base
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Dependencies stage — invalidated only by lockfile/workspace manifests
+# Dependencies stage - invalidated only by lockfile/workspace manifests
 FROM base AS deps
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
@@ -23,10 +23,11 @@ ENV CI=true
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts --linker isolated
 
-# Prisma stage — client regenerates only when schema or lockfile changes
+# Prisma stage - client regenerates only when schema or lockfile changes
 FROM deps AS prisma
 WORKDIR /app/apps/api
-RUN bun run prisma:generate
+RUN --mount=type=cache,target=/root/.cache/prisma \
+    bun run prisma:generate
 
 # Builder stage
 FROM base AS builder
@@ -43,7 +44,7 @@ WORKDIR /app/apps/api
 RUN bun run build
 WORKDIR /app
 
-# Production runner stage — prod-only install, scripts skipped (client is copied)
+# Production runner stage - prod-only install, scripts skipped (client is copied)
 FROM base AS runner
 ENV NODE_ENV=production
 
@@ -61,19 +62,15 @@ COPY infra/package.json ./infra/
 
 ENV CI=true
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile --production --ignore-scripts --linker isolated
+    bun install --frozen-lockfile --production --ignore-scripts --linker isolated --filter api
 
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/src ./apps/api/src
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma ./apps/api/prisma
-COPY --from=builder --chown=nestjs:nodejs /app/node_modules ./node_modules
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/node_modules ./apps/api/node_modules
-COPY --from=builder --chown=nestjs:nodejs /app/package.json ./package.json
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/package.json
 
 # Runtime tsconfig: aliases must resolve into dist so bun loads ONE copy of each
 # class. Mapping @/* to ./src/* instead makes Nest register a class from dist
-# while services inject the same-named class loaded from src — DI token mismatch.
+# while services inject the same-named class loaded from src - DI token mismatch.
 # @prisma/client stays pointed at the generated client.
 RUN printf '%s\n' \
   '{' \
@@ -96,5 +93,8 @@ USER nestjs
 EXPOSE 4000
 
 ENV PORT=4000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD bun -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/v1/docs').then(()=>process.exit(0)).catch(()=>process.exit(1))"
 
 CMD ["bun", "apps/api/dist/main.js"]
