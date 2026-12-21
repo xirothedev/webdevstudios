@@ -20,7 +20,7 @@
     "start:debug": "bun --watch --inspect-brk src/main.ts",
     "start:prod": "bun dist/main.js",
     "lint": "bun lint --no-script --fix .",
-    "typecheck": "bun check",
+    "typecheck": "bun check --no-script",
     "test": "bun test ./src",
     "test:watch": "bun test --watch ./src",
     "test:cov": "bun test --coverage ./src ./test",

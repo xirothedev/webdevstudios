@@ -11,7 +11,7 @@
     "start": "bun src/index.ts",
     "test": "bun test ./src",
     "lint": "bun lint --no-script --fix .",
-    "typecheck": "bun check",
+    "typecheck": "bun check --no-script",
     "prisma:generate": "bun x --bun prisma generate",
     "format": "bun x --bun --no-install prettier --write \"src/**/*.ts\""
   },
