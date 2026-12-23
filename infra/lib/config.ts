@@ -4,10 +4,6 @@ export const DOMAIN = 'webdevstudio.resonance.io.vn';
 export const SUBDOMAINS = {
   web: DOMAIN, // apex of the delegated zone
   api: `api.${DOMAIN}`,
-  vue: `vue.${DOMAIN}`,
-  apiGo: `api-go.${DOMAIN}`,
-  apiAxum: `api-axum.${DOMAIN}`,
-  apiElysia: `api-elysia.${DOMAIN}`,
 } as const;
 
 // Keys of the per-stage app secret (webdev/<stage>/app). Mirrors apps/api/.env.example

@@ -41,7 +41,7 @@ A PayOS-backed payment attempt for an Order, created as a payment link; a webhoo
 _Avoid_: transaction, charge
 
 **ShippingFee**:
-A delivery cost added to an Order total: a flat fee, waived when the subtotal reaches the free-shipping threshold. One policy, mirrored per app (web, api, api-go, api-elysia) — changing it touches every mirror.
+A delivery cost added to an Order total: a flat fee, waived when the subtotal reaches the free-shipping threshold. One policy, shared by both apps (web, api) — changing it touches both.
 _Avoid_: delivery cost, postage
 
 **BlogPost**:
@@ -72,14 +72,7 @@ _Avoid_: R2 (the config names are `R2_*`, not the concept), file storage, bucket
 One deployable application — each backend and each frontend is its own Service, deployed and scaled on its own.
 _Avoid_: app, microservice, container
 
-**Mirror**:
-A re-implementation of the api or web Service in another language or framework, built for learning; it shares the schema and the business rules (see ShippingFee) but serves no real traffic.
-_Avoid_: port, clone, fork
-
 **Prod stack**:
 The Services that serve real traffic — api and web — with high availability, blue/green deploys, and paid-tier isolation.
 _Avoid_: live, main
 
-**Lab stack**:
-The Mirrors plus web-vue, deployed for learning and comparison: single-AZ, no WAF, off on a nightly schedule.
-_Avoid_: staging, test

@@ -9,10 +9,6 @@ FROM base AS deps
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY apps/api/package.json ./apps/api/
-COPY apps/api-axum/package.json ./apps/api-axum/
-COPY apps/api-effect/package.json ./apps/api-effect/
-COPY apps/api-elysia/package.json ./apps/api-elysia/
-COPY apps/web-vue/package.json ./apps/web-vue/
 COPY infra/package.json ./infra/
 # Copy Prisma schema and config for postinstall script
 COPY apps/api/prisma.config.ts ./apps/api/
@@ -54,10 +50,6 @@ RUN addgroup --system --gid 1001 nodejs && \
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY apps/api/package.json ./apps/api/
-COPY apps/api-axum/package.json ./apps/api-axum/
-COPY apps/api-effect/package.json ./apps/api-effect/
-COPY apps/api-elysia/package.json ./apps/api-elysia/
-COPY apps/web-vue/package.json ./apps/web-vue/
 COPY infra/package.json ./infra/
 
 ENV CI=true

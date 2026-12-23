@@ -15,7 +15,7 @@ Response về lại user, ttl 0 (không cache trang động)
 
 - **WAF scope=CLOUDFRONT bắt buộc ở us-east-1** — vì sao `WafStack` region khác stack khác. Cert CloudFront cũng vậy (ACM for CloudFront = us-east-1).
 - **Rule đang chạy**: AWSManagedRulesCommonRuleSet (SQLi/XSS), IpReputationList, rate 2000 req/5 phút/IP. `overrideAction: none` = thật sự block.
-- **Ttl 0 + cookie all** = không cache có điều kiện sai; cache static của web-vue dùng managed `CACHING_OPTIMIZED` (1 năm, immutable under /assets/ do vite hash).
+- **Ttl 0 + cookie all** = không cache có điều kiện sai; asset tĩnh dùng managed `CACHING_OPTIMIZED` (1 năm, immutable under /assets/).
 - **ALB open 0.0.0.0/0**: nâng cấp = bó buộc ALB ingest vào CloudFront managed prefix list (id đổi theo region — ponytail note trong prod-stack).
 
 ## Console

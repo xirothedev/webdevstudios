@@ -5,10 +5,10 @@
 ## Pipeline của một tag `v1.2.3`
 
 ```
-tag → build+push 5 image (api, web, api-go, api-axum, api-elysia) → ECR
+tag → build+push 2 image (api, web) → ECR
     → GitHub environment `production` (chờ người bấm Review)
     → OIDC assume webdev-deploy-production
-    → cdk deploy --all (network/oidc/waf/prod/lab)
+    → cdk deploy --all (network/oidc/waf/prod)
     → CodeDeploy tạo green task set từ image tag mới
        canary 10% → chờ 5 phút → tăng dần; blue terminate sau 5 phút
 ```
