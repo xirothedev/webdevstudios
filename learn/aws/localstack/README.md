@@ -26,9 +26,9 @@ aws sqs list-queues            # order-events
 ## Bài tập với app thật
 
 ```bash
-# api-elysia upload file vào "S3" giả lập thay vì R2:
+# api upload file vào "S3" giả lập thay vì R2:
 R2_ENDPOINT=http://xiroserver-lan:4566 R2_BUCKET_NAME=webdevstudios \
-R2_ACCESS_KEY_ID=test R2_SECRET_ACCESS_KEY=test bun run --cwd apps/api-elysia dev
+R2_ACCESS_KEY_ID=test R2_SECRET_ACCESS_KEY=test bun run --cwd apps/api dev
 ```
 
 1. Upload 1 ảnh qua API → `aws s3 ls s3://webdevstudios --recursive` thấy object.

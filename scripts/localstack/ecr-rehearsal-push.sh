@@ -1,5 +1,5 @@
 #!/bin/bash
-# ECR rehearsal: build the 5 CD images, ensure LocalStack ECR repos exist, push :rehearsal tags.
+# ECR rehearsal: build the 2 CD images, ensure LocalStack ECR repos exist, push :rehearsal tags.
 # Safe to re-run any time (docker prune or LocalStack reset wipes ECR emulation).
 # Usage: ./scripts/localstack/ecr-rehearsal-push.sh  (needs localstack-aws container up)
 set -euo pipefail
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 # Region must match what CDK synthesizes into the task definitions (ap-southeast-1).
 AWS_DEFAULT_REGION=us-east-1
 REG="000000000000.dkr.ecr.$AWS_DEFAULT_REGION.localhost.localstack.cloud:4566"
-PAIRS="api:webdev-prod-api web:webdev-prod-web api-go:webdev-lab-api-go api-axum:webdev-lab-api-axum api-elysia:webdev-lab-api-elysia"
+PAIRS="api:webdev-prod-api web:webdev-prod-web"
 
 docker exec localstack-aws awslocal ecr get-login-password | docker login --username AWS --password-stdin "$REG" >/dev/null
 

@@ -1,7 +1,6 @@
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, test } from 'bun:test';
-import { LabStack } from '../lib/lab-stack';
 import { NetworkStack } from '../lib/network-stack';
 import { ProdStack } from '../lib/prod-stack';
 import { WafStack } from '../lib/waf-stack';
@@ -21,12 +20,10 @@ function build() {
     alertEmail: 'a@b.c',
     env,
   });
-  const lab = new LabStack(app, 'webdev-lab', { network, tag: 'abc123', env });
   return {
     network: Template.fromStack(network),
     waf: Template.fromStack(waf),
     prod: Template.fromStack(prod),
-    lab: Template.fromStack(lab),
   };
 }
 
@@ -70,30 +67,6 @@ describe('prod stack', () => {
 
   test('budget alarm exists when email given', () => {
     t.prod.resourceCountIs('AWS::Budgets::Budget', 1);
-  });
-});
-
-describe('lab stack', () => {
-  const t = build();
-
-  test('mirrors sleep nightly (capacity 0 scheduled action on the scalable target)', () => {
-    const targets = t.lab.findResources('AWS::ApplicationAutoScaling::ScalableTarget');
-    const sleeps = Object.values(targets).filter((p: any) =>
-      (p.Properties.ScheduledActions ?? []).some(
-        (a: any) => a.ScalableTargetAction.MinCapacity === 0 && a.Schedule === 'cron(0 16 * * ? *)',
-      ),
-    );
-    expect(sleeps.length).toBe(3); // api-go, api-axum, api-elysia
-  });
-
-  test('single-node cache, no budget alarm, no codedeploy', () => {
-    t.lab.hasResourceProperties('AWS::ElastiCache::CacheCluster', { NumCacheNodes: 1 });
-    t.lab.resourceCountIs('AWS::Budgets::Budget', 0);
-    t.lab.resourceCountIs('AWS::CodeDeploy::DeploymentGroup', 0);
-  });
-
-  test('one ALB host rule per mirror', () => {
-    t.lab.resourceCountIs('AWS::ElasticLoadBalancingV2::ListenerRule', 3);
   });
 });
 
