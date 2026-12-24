@@ -1,25 +1,3 @@
-/**
- * Copyright (c) 2026 Xiro The Dev <lethanhtrung.trungle@gmail.com>
- *
- * Source Available License
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to:
- * - View and study the Software for educational purposes
- * - Fork this repository on GitHub for personal reference
- * - Share links to this repository
- *
- * THE FOLLOWING ARE PROHIBITED:
- * - Using the Software in production or commercial applications
- * - Copying substantial portions of the Software into other projects
- * - Distributing modified versions of the Software
- * - Removing or altering copyright notices
- *
- * For commercial licensing or usage permissions, contact: lethanhtrung.trungle@gmail.com
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
- */
-
 /// <reference types="node" />
 
 /**
@@ -34,12 +12,10 @@
  * Usage: bun scripts/rewrite-media-urls-to-keys.ts
  */
 
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
+import 'dotenv/config';
+import { like } from '@prisma/orm-postgres/orm-client';
 
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
-});
+import { db } from '../src/prisma/db';
 
 const publicUrl = process.env.R2_PUBLIC_URL || process.env.R2_ENDPOINT;
 const base = publicUrl?.replace(/\/$/, '');
@@ -64,9 +40,7 @@ async function main() {
     );
   }
 
-  const posts = await prisma.blogPost.findMany({
-    select: { id: true, contentKey: true, coverImage: true },
-  });
+  const posts = await db.orm.public.BlogPost.select('id', 'contentKey', 'coverImage').all();
 
   for (const post of posts) {
     const data: { contentKey?: string; coverImage?: string | null } = {};
@@ -89,20 +63,19 @@ async function main() {
     }
 
     if (Object.keys(data).length > 0) {
-      await prisma.blogPost.update({ where: { id: post.id }, data });
+      await db.orm.public.BlogPost.where({ id: post.id }).updateFirst(data);
     }
   }
 
   if (base) {
-    const users = await prisma.user.findMany({
-      where: { avatar: { startsWith: `${base}/` } },
-      select: { id: true, avatar: true },
-    });
+    const users = await db.orm.public.User.where((u) => like(u.avatar, `${base}/%`))
+      .select('id', 'avatar')
+      .all();
 
     for (const user of users) {
-      const key = stripBase(user.avatar!);
+      const key = user.avatar ? stripBase(user.avatar) : null;
       if (!key) continue;
-      await prisma.user.update({ where: { id: user.id }, data: { avatar: key } });
+      await db.orm.public.User.where({ id: user.id }).updateFirst({ avatar: key });
       counts.avatarsRewritten++;
     }
   }
@@ -117,5 +90,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.close();
   });

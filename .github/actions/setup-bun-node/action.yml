@@ -1,7 +1,7 @@
 name: Setup bun + Node
 description: >
   Shared setup for CI jobs: bun install with frozen lockfile (postinstall
-  runs api's prisma generate). Assumes actions/checkout already ran in the
+  uses committed Prisma 8 contract artifacts). Assumes actions/checkout already ran in the
   calling job.
 
 runs:
