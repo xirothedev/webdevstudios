@@ -1,19 +1,19 @@
-import { Prisma } from '@prisma/client';
+import type { Models } from '@/prisma/contract.d.js';
 
 export type { EventRow } from '../events.types';
 
-export const EVENT_SELECT = {
-  id: true,
-  title: true,
-  description: true,
-  startDate: true,
-  endDate: true,
-  location: true,
-  type: true,
-  organizer: true,
-  attendees: true,
-  surveyLink: true,
-  createdBy: true,
-  createdAt: true,
-  updatedAt: true,
-} satisfies Prisma.EventSelect;
+export const EVENT_SELECT = [
+  'id',
+  'title',
+  'description',
+  'startDate',
+  'endDate',
+  'location',
+  'eventType',
+  'organizer',
+  'attendees',
+  'surveyLink',
+  'createdBy',
+  'createdAt',
+  'updatedAt',
+] as const satisfies readonly (keyof Models.public_Event)[];

@@ -43,7 +43,7 @@ describe('PaymentsController.handleWebhook', () => {
       }),
     };
 
-    const module: TestingModule = await Test.createTestingModule({
+    const testingModule: TestingModule = await Test.createTestingModule({
       controllers: [PaymentsController],
       providers: [
         {
@@ -53,7 +53,7 @@ describe('PaymentsController.handleWebhook', () => {
       ],
     }).compile();
 
-    app = module.createNestApplication();
+    app = testingModule.createNestApplication();
     await app.init();
   });
 

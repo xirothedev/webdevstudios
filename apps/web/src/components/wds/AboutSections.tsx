@@ -84,8 +84,8 @@ export function WDSAboutSections() {
     <section className="bg-white py-20">
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-          {sections.map((section, index) => (
-            <AboutSection key={index} {...section} />
+          {sections.map((section) => (
+            <AboutSection key={section.title} {...section} />
           ))}
         </div>
       </div>

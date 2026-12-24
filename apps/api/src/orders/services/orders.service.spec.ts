@@ -12,31 +12,36 @@ import { OrderService } from './orders.service';
 // ponytail: hand-rolled fakes per repo-seam rule; swap for a builder if this file grows past ~150 lines
 const makePrisma = () => {
   const tx = {
-    shippingAddress: { create: async () => ({ id: 'addr-1' }) },
-    order: {
-      create: async ({ data }: { data: Record<string, unknown> }) => ({
-        id: 'order-1',
-        code: data.code,
-        status: 'PENDING',
-        paymentStatus: 'PENDING',
-        totalAmount: data.totalAmount,
-        shippingFee: data.shippingFee,
-        discountValue: data.discountValue,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        shippingAddress: {},
-        items: [],
-      }),
+    orm: {
+      public: {
+        ShippingAddress: {
+          create: async () => ({ id: 'addr-1' }),
+        },
+        Order: {
+          create: async () => ({
+            id: 'order-1',
+            code: '#ORD-0001',
+            status: 'PENDING',
+            paymentStatus: 'PENDING',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            shippingAddress: {},
+            items: [],
+          }),
+        },
+        PaymentTransaction: {
+          where: () => ({
+            first: async () => null,
+            updateFirst: async () => ({}),
+          }),
+        },
+        ProductSizeStock: { where: () => ({ updateAndCount: async () => 1 }) },
+        Product: { where: () => ({ updateFirst: async () => ({}) }) },
+      },
     },
-    paymentTransaction: {
-      findUnique: async () => null,
-      update: async () => ({}),
-    },
-    productSizeStock: { updateMany: async () => ({ count: 1 }) },
-    product: { update: async () => ({}) },
   };
   return {
-    $transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
+    transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
   } as unknown as PrismaService;
 };
 
@@ -236,19 +241,39 @@ describe('OrderService.settle', () => {
         return 1;
       });
     const tx = {
-      order: { updateMany: async () => ({ count: 0 }) },
-      paymentTransaction: {
-        findUnique: async () => (overrides.paymentTx === undefined ? null : { id: 'ptx-1' }),
-        update: async ({ data }: { data: { status: string } }) => {
-          txStatus = data.status;
-          return {};
+      orm: {
+        public: {
+          Order: { where: () => ({ updateAndCount: async () => 0 }) },
+          PaymentTransaction: {
+            where: () => ({
+              first: async () => (overrides.paymentTx === undefined ? null : { id: 'ptx-1' }),
+              updateFirst: async (data: { status: string }) => {
+                txStatus = data.status;
+                return {};
+              },
+            }),
+          },
+          ProductSizeStock: {
+            where: () => ({
+              updateAndCount: async () => {
+                events.push('size-release');
+                return 1;
+              },
+            }),
+          },
+          Product: {
+            where: () => ({
+              updateFirst: async () => {
+                events.push('stock-release');
+                return {};
+              },
+            }),
+          },
         },
       },
-      productSizeStock: { updateMany: async () => events.push('size-release') },
-      product: { update: async () => events.push('stock-release') },
     };
     const prisma = {
-      $transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
+      transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
     } as unknown as PrismaService;
     const { orderRepo, cartRepo, productRepo } = makeRepos({
       orderRepo: {
@@ -470,7 +495,7 @@ describe('OrderService.cancelOrder', () => {
 describe('OrderService.expireOrder', () => {
   test('already-processed orders return silently without a transaction', async () => {
     const prisma = {
-      $transaction: async () => {
+      transaction: async () => {
         throw new Error('transaction must not run');
       },
     } as unknown as PrismaService;
@@ -484,7 +509,7 @@ describe('OrderService.expireOrder', () => {
 
   test('paid orders are never expired', async () => {
     const prisma = {
-      $transaction: async () => {
+      transaction: async () => {
         throw new Error('transaction must not run');
       },
     } as unknown as PrismaService;
@@ -499,24 +524,37 @@ describe('OrderService.expireOrder', () => {
   test('losing the concurrent expiry claim skips stock restore and txn update', async () => {
     const events: string[] = [];
     const tx = {
-      order: { updateMany: async () => ({ count: 0 }) },
-      paymentTransaction: {
-        findUnique: async () => ({ id: 'ptx-1' }),
-        update: async () => events.push('ptx'),
-      },
-      productSizeStock: {
-        updateMany: async () => {
-          throw new Error('stock must not be restored');
-        },
-      },
-      product: {
-        update: async () => {
-          throw new Error('stock must not be restored');
+      orm: {
+        public: {
+          Order: { where: () => ({ updateAndCount: async () => 0 }) },
+          PaymentTransaction: {
+            where: () => ({
+              first: async () => ({ id: 'ptx-1' }),
+              updateFirst: async () => {
+                events.push('ptx');
+                return {};
+              },
+            }),
+          },
+          ProductSizeStock: {
+            where: () => ({
+              updateAndCount: async () => {
+                throw new Error('stock must not be restored');
+              },
+            }),
+          },
+          Product: {
+            where: () => ({
+              updateFirst: async () => {
+                throw new Error('stock must not be restored');
+              },
+            }),
+          },
         },
       },
     };
     const prisma = {
-      $transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
+      transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
     } as unknown as PrismaService;
     const { orderRepo, cartRepo, productRepo } = makeRepos({
       orderRepo: {
@@ -539,16 +577,25 @@ describe('OrderService.expireOrder', () => {
   test('winning the expiry claim releases stock then expires the transaction', async () => {
     const events: string[] = [];
     const tx = {
-      order: { updateMany: async () => ({ count: 1 }) },
-      paymentTransaction: {
-        findUnique: async () => ({ id: 'ptx-1' }),
-        update: async ({ data }: { data: { status: string } }) => events.push(`ptx:${data.status}`),
+      orm: {
+        public: {
+          Order: { where: () => ({ updateAndCount: async () => 1 }) },
+          PaymentTransaction: {
+            where: () => ({
+              first: async () => ({ id: 'ptx-1' }),
+              updateFirst: async (data: { status: string }) => {
+                events.push(`ptx:${data.status}`);
+                return {};
+              },
+            }),
+          },
+          ProductSizeStock: { where: () => ({ updateAndCount: async () => 1 }) },
+          Product: { where: () => ({ updateFirst: async () => ({}) }) },
+        },
       },
-      productSizeStock: { updateMany: async () => {} },
-      product: { update: async () => {} },
     };
     const prisma = {
-      $transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
+      transaction: async (fn: (t: unknown) => Promise<unknown>) => fn(tx),
     } as unknown as PrismaService;
     const { orderRepo, cartRepo, productRepo } = makeRepos({
       orderRepo: {

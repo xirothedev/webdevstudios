@@ -1,4 +1,6 @@
-import { OrderStatus, UserRole } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type OrderStatus = typeof prismaDb.nativeEnums.public.OrderStatus.Value;
+type UserRole = typeof prismaDb.nativeEnums.public.UserRole.Value;
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -113,7 +115,7 @@ export class OrdersController {
 
   @Get('admin/all')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'List all orders (Admin only)',
@@ -160,7 +162,7 @@ export class OrdersController {
 
   @Patch(':id/status')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update order status (Admin only)',
@@ -225,7 +227,7 @@ export class AdminOrdersController {
 
   @Post(':id/mark-paid')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Mark order as paid (Admin only)',

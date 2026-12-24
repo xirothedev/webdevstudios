@@ -24,20 +24,16 @@
 
 /**
  * Script to upload blog post content to R2 after seeding
- * Run this after running blog.seed.ts to upload actual content to R2
+ * Run this after running prisma/seed.ts to upload actual content to R2
  *
  * Usage: bun scripts/upload-blog-content.ts
  */
 
+import 'dotenv/config';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { PrismaPg } from '@prisma/adapter-pg';
 
 import { allBlogPosts } from '../data/blog-posts';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
-});
+import { db } from '../src/prisma/db';
 
 // Initialize S3 client for R2
 const s3Client = new S3Client({
@@ -60,12 +56,7 @@ async function main() {
   }
 
   // Get all blog posts
-  const posts = await prisma.blogPost.findMany({
-    select: {
-      id: true,
-      slug: true,
-    },
-  });
+  const posts = await db.orm.public.BlogPost.select('id', 'slug').all();
 
   console.log(`Found ${posts.length} blog posts to process`);
 
@@ -98,12 +89,9 @@ async function main() {
         }),
       );
 
-      await prisma.blogPost.update({
-        where: { id: post.id },
-        data: {
-          contentKey: key,
-          contentSize: contentBuffer.length,
-        },
+      await db.orm.public.BlogPost.where({ id: post.id }).updateFirst({
+        contentKey: key,
+        contentSize: contentBuffer.length,
       });
 
       uploadedCount++;
@@ -127,5 +115,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.close();
   });

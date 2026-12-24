@@ -20,7 +20,9 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { ProductSize, ProductSlug, UserRole } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
 import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -122,7 +124,7 @@ export class ProductsController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update product (Admin only)',
@@ -148,7 +150,7 @@ export class ProductsController {
 
   @Patch(':id/stock')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update product stock (Admin only)',
@@ -178,7 +180,7 @@ export class ProductsController {
 
   @Patch(':id/sizes')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update product size stocks (Admin only)',

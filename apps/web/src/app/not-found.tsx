@@ -160,7 +160,7 @@ export default function NotFound() {
           <div className="relative mb-12">
             {floatingElements.map((element, i) => (
               <motion.div
-                key={i}
+                key={`${element.initialX}-${element.initialY}`}
                 className="absolute"
                 initial={{
                   opacity: 0,

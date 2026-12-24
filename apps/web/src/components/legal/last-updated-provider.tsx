@@ -22,7 +22,7 @@
 
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 
 interface LastUpdatedContextValue {
   date: string;
@@ -37,7 +37,9 @@ export function LastUpdatedProvider({
   date: string;
   children: React.ReactNode;
 }) {
-  return <LastUpdatedContext.Provider value={{ date }}>{children}</LastUpdatedContext.Provider>;
+  const value = useMemo(() => ({ date }), [date]);
+
+  return <LastUpdatedContext.Provider value={value}>{children}</LastUpdatedContext.Provider>;
 }
 
 export function useLastUpdated() {

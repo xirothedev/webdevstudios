@@ -22,7 +22,7 @@
 
 'use client';
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 interface CartDrawerContextType {
   isOpen: boolean;
@@ -36,16 +36,14 @@ const CartDrawerContext = createContext<CartDrawerContextType | undefined>(undef
 export function CartDrawerProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
 
-  const openDrawer = () => setIsOpen(true);
-  const closeDrawer = () => setIsOpen(false);
-  const toggleDrawer = () => setIsOpen((prev) => !prev);
+  const openDrawer = useCallback(() => setIsOpen(true), []);
+  const closeDrawer = useCallback(() => setIsOpen(false), []);
+  const toggleDrawer = useCallback(() => setIsOpen((prev) => !prev), []);
 
-  const value: CartDrawerContextType = {
-    isOpen,
-    openDrawer,
-    closeDrawer,
-    toggleDrawer,
-  };
+  const value = useMemo<CartDrawerContextType>(
+    () => ({ isOpen, openDrawer, closeDrawer, toggleDrawer }),
+    [isOpen, openDrawer, closeDrawer, toggleDrawer],
+  );
 
   return <CartDrawerContext.Provider value={value}>{children}</CartDrawerContext.Provider>;
 }

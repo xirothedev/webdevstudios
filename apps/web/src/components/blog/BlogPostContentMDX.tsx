@@ -38,37 +38,30 @@ export async function BlogPostContentMDX({ content }: BlogPostContentMDXProps) {
     return null;
   }
 
-  // Get MDX components before the try block (render-scope, not error path)
   const components = getMDXComponents({});
+  let mdxContent: Awaited<ReturnType<typeof compileMarkdownToMDX>> | null = null;
+  let renderError: unknown = null;
 
   try {
-    console.log('BlogPostContentMDX: Compiling content, length:', content.length);
-
-    // Compile markdown to MDX content (RSC) with components
-    const mdxContent = await compileMarkdownToMDX(content, components);
-
-    console.log('BlogPostContentMDX: Compiled successfully');
-
-    return (
-      <div className="prose prose-invert max-w-none [&_pre]:bg-transparent! [&_pre]:text-inherit! [&_pre_code]:text-inherit!">
-        {mdxContent}
-      </div>
-    );
+    mdxContent = await compileMarkdownToMDX(content, components);
   } catch (error) {
-    console.error('BlogPostContentMDX: Error rendering content', error);
-    if (error instanceof Error) {
+    renderError = error;
+  }
+
+  if (renderError) {
+    console.error('BlogPostContentMDX: Error rendering content', renderError);
+    if (renderError instanceof Error) {
       console.error('Error details:', {
-        message: error.message,
-        stack: error.stack,
+        message: renderError.message,
+        stack: renderError.stack,
       });
     }
-    // Fallback: render plain text
     return (
       <div className="prose prose-invert max-w-none">
         <div className="rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-red-400">
           <p className="mb-2 font-semibold">Error rendering content:</p>
           <pre className="text-sm whitespace-pre-wrap">
-            {error instanceof Error ? error.message : String(error)}
+            {renderError instanceof Error ? renderError.message : String(renderError)}
           </pre>
         </div>
         <div className="mt-4">
@@ -81,4 +74,10 @@ export async function BlogPostContentMDX({ content }: BlogPostContentMDXProps) {
       </div>
     );
   }
+
+  return (
+    <div className="prose prose-invert max-w-none [&_pre]:bg-transparent! [&_pre]:text-inherit! [&_pre_code]:text-inherit!">
+      {mdxContent}
+    </div>
+  );
 }

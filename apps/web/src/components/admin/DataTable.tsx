@@ -20,8 +20,9 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
+
+import { isValidElement } from 'react';
 
 import {
   Table,
@@ -32,25 +33,32 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-interface DataTableProps {
+const toReactNode = (value: unknown): React.ReactNode => {
+  if (typeof value === 'string' || typeof value === 'number' || isValidElement(value)) {
+    return value;
+  }
+  return null;
+};
+
+interface DataTableProps<T extends { id: string }> {
   columns: Array<{
     id: string;
     label: string;
-    accessor?: string | ((row: any) => React.ReactNode);
+    accessor?: string | ((row: T) => React.ReactNode);
   }>;
-  data: any[];
+  data: T[];
   visibleColumns: string[];
   isLoading?: boolean;
   emptyMessage?: string;
 }
 
-export function DataTable({
+export function DataTable<T extends { id: string }>({
   columns,
   data,
   visibleColumns,
   isLoading = false,
   emptyMessage = 'No data available',
-}: DataTableProps) {
+}: DataTableProps<T>) {
   const visibleColumnsData = columns.filter((col) => visibleColumns.includes(col.id));
 
   if (isLoading) {
@@ -82,22 +90,27 @@ export function DataTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((row, rowIndex) => (
-            <TableRow
-              key={rowIndex}
-              className="border-wds-accent/20 hover:bg-wds-accent/10 transition-colors"
-            >
-              {visibleColumnsData.map((column) => (
-                <TableCell key={column.id} className="text-wds-text/90">
-                  {column.accessor
-                    ? typeof column.accessor === 'function'
-                      ? column.accessor(row)
-                      : row[column.accessor]
-                    : row[column.id]}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
+          {data.map((row) => {
+            // Columns address rows dynamically; this is the one adapter boundary
+            // where a typed row is read as a record.
+            const rowRecord = row as Record<string, unknown>;
+            return (
+              <TableRow
+                key={row.id}
+                className="border-wds-accent/20 hover:bg-wds-accent/10 transition-colors"
+              >
+                {visibleColumnsData.map((column) => (
+                  <TableCell key={column.id} className="text-wds-text/90">
+                    {column.accessor
+                      ? typeof column.accessor === 'function'
+                        ? column.accessor(row)
+                        : toReactNode(rowRecord[column.accessor])
+                      : toReactNode(rowRecord[column.id])}
+                  </TableCell>
+                ))}
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>

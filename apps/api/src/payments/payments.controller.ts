@@ -1,4 +1,5 @@
-import { PaymentTransactionStatus, UserRole } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type PaymentTransactionStatus = typeof prismaDb.nativeEnums.public.PaymentTransactionStatus.Value;
 import {
   Body,
   Controller,
@@ -108,7 +109,7 @@ export class PaymentsController {
 
   @Get('transactions')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'List payment transactions (Admin only)',

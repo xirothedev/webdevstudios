@@ -1,4 +1,4 @@
-import { DeviceType } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
 import { describe, expect, test } from 'bun:test';
 
 import { UserRepo } from '@/users/repo';
@@ -21,12 +21,16 @@ const makeIssuer = (overrides: Record<string, Record<string, unknown>> = {}) => 
       ...overrides.userRepo,
     },
     prisma: {
-      device: {
-        create: async ({ data }: { data: Record<string, unknown> }) => {
-          calls.push(`device-create:${JSON.stringify(data)}`);
-          return { id: 'device-1' };
+      orm: {
+        public: {
+          Device: {
+            create: async (data: Record<string, unknown>) => {
+              calls.push(`device-create:${JSON.stringify(data)}`);
+              return { id: 'device-1' };
+            },
+            ...overrides.device,
+          },
         },
-        ...overrides.device,
       },
       ...overrides.prismaRoot,
     },
@@ -96,7 +100,7 @@ describe('SessionIssuer.issue', () => {
     expect(result.refreshToken).toBe('refresh-token');
     // one randomUUID shared by jti claim, repo row, and the returned session
     expect(accessTokenSessionId).toBe(createdWithId);
-    expect(result.session.id).toBe(createdWithId!);
+    expect(String(result.session.id)).toBe(createdWithId!);
     expect(createdData).toMatchObject({
       userId: baseUser.id,
       token: 'access-token',
@@ -114,7 +118,7 @@ describe('SessionIssuer.issue', () => {
     const deviceCall = calls.find((c) => c.startsWith('device-create'));
     expect(deviceCall).toBeTruthy();
     const data = JSON.parse(deviceCall!.slice('device-create:'.length));
-    expect(data.type).toBe(DeviceType.MOBILE);
+    expect(data.deviceType).toBe(prismaDb.nativeEnums.public.DeviceType.members.MOBILE);
     expect(data.userId).toBe(baseUser.id);
     expect(data.ipAddress).toBe(issueArgs.ip);
     expect(data.fingerprint).toBe(

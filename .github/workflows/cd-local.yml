@@ -4,8 +4,8 @@ name: CD Rehearsal (LocalStack)
 # Not a live `cdk deploy` against LocalStack: the bootstrap-ECR lookup at
 # synth time refuses endpoint overrides, and ECR/ECS push + blue/green are
 # Pro-only services. S3-level simulator coverage lives in ci.yml's
-# storage-smoke job. What actually breaks real deploys — Dockerfiles, the
-# CDK app, the BucketDeployment asset — is fully covered here.
+# storage-smoke job. What actually breaks real deploys — Dockerfiles and the
+# CDK app — is fully covered here.
 
 on:
   push:

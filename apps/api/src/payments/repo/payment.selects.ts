@@ -1,17 +1,18 @@
-import { Prisma } from '@prisma/client';
+import type { Models } from '@/prisma/contract.d.js';
 
-export const PAYMENT_TRANSACTION_SELECT = {
-  id: true,
-  orderId: true,
-  transactionCode: true,
-  amount: true,
-  status: true,
-  paymentUrl: true,
-  payosData: true,
-  createdAt: true,
-  updatedAt: true,
-} satisfies Prisma.PaymentTransactionSelect;
+export const PAYMENT_TRANSACTION_SELECT = [
+  'id',
+  'orderId',
+  'transactionCode',
+  'amount',
+  'status',
+  'paymentUrl',
+  'payosData',
+  'createdAt',
+  'updatedAt',
+] as const satisfies readonly (keyof Models.public_PaymentTransaction)[];
 
-export type PaymentTransactionRow = Prisma.PaymentTransactionGetPayload<{
-  select: typeof PAYMENT_TRANSACTION_SELECT;
-}>;
+export type PaymentTransactionRow = Pick<
+  Models.public_PaymentTransaction,
+  (typeof PAYMENT_TRANSACTION_SELECT)[number]
+>;

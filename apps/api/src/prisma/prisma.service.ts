@@ -20,30 +20,17 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { PrismaClient } from '@prisma/client';
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+
+import { db } from './db';
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
-  constructor() {
-    super({
-      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
-      log: ['query', 'info', 'warn', 'error'],
-      errorFormat: 'pretty',
-      omit: {
-        user: {
-          password: true,
-        },
-      },
-    });
-  }
-
-  async onModuleInit() {
-    await this.$connect();
-  }
+export class PrismaService implements OnModuleDestroy {
+  readonly client = db;
+  readonly orm = db.orm;
+  readonly transaction = db.transaction;
 
   async onModuleDestroy() {
-    await this.$disconnect();
+    await db.close();
   }
 }

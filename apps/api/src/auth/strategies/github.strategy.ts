@@ -20,7 +20,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { OAuthProvider } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
@@ -68,7 +68,7 @@ export class GitHubStrategy extends PassportStrategy(Strategy, 'github') {
     }
 
     const user: OAuthProfile = {
-      provider: OAuthProvider.GITHUB,
+      provider: prismaDb.nativeEnums.public.OAuthProvider.members.GITHUB,
       providerId: id.toString(),
       email: email.toLowerCase(),
       name: displayName || username,

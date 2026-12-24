@@ -20,7 +20,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { UserRole } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
 import {
   Body,
   Controller,
@@ -70,7 +70,7 @@ export class BlogController {
 
   @Get('admin/all')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'List all blog posts (Admin only)',
@@ -127,7 +127,7 @@ export class BlogController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create blog post (Admin only)',
@@ -151,7 +151,7 @@ export class BlogController {
 
   @Get('admin/:id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get blog post by ID (Admin only)',
@@ -177,7 +177,7 @@ export class BlogController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update blog post (Admin only)',
@@ -203,7 +203,7 @@ export class BlogController {
 
   @Delete(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Delete blog post (Admin only)',
@@ -227,7 +227,7 @@ export class BlogController {
 
   @Post(':id/publish')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Publish blog post (Admin only)',

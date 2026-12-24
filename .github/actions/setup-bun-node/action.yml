@@ -1,7 +1,7 @@
 name: Setup bun + Node
 description: >
   Shared setup for CI jobs: bun install with frozen lockfile (postinstall
-  runs api's prisma generate). Assumes actions/checkout already ran in the
+  uses committed Prisma 8 contract artifacts). Assumes actions/checkout already ran in the
   calling job.
 
 runs:
@@ -9,8 +9,14 @@ runs:
   steps:
     - uses: oven-sh/setup-bun@v2
       with:
-        # ponytail: pin to the version that wrote bun.lock — 'latest' drifts and breaks --frozen-lockfile
-        bun-version: 1.3.14
+        # ponytail: pin to the version that wrote bun.lock - 'latest' drifts and breaks --frozen-lockfile
+        bun-version: 1.5.0
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-${{ runner.os }}-
     - run: bun install --frozen-lockfile
       shell: bash
     # Turbo's local task cache shared across jobs and runs; turbo validates
@@ -19,7 +25,6 @@ runs:
       with:
         path: |
           .turbo
-          node_modules/.cache/turbo
         key: turbo-${{ github.job }}-${{ github.sha }}
         restore-keys: |
           turbo-${{ github.job }}-

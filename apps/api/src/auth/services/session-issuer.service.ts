@@ -1,4 +1,8 @@
-import { DeviceType, Session } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type DeviceType = typeof prismaDb.nativeEnums.public.DeviceType.Value;
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '@/prisma/contract.d.js';
+type Session = Scalars<Models.public_Session>;
 import { Injectable, NotFoundException } from '@nestjs/common';
 import * as UAParser from 'ua-parser-js';
 
@@ -44,16 +48,14 @@ export class SessionIssuer {
       const parser = new UAParser.UAParser(userAgent);
       const result = parser.getResult();
 
-      const device = await this.prisma.device.create({
-        data: {
-          userId,
-          name: this.getDeviceName(result),
-          type: this.getDeviceType(result),
-          userAgent,
-          ipAddress: ip,
-          fingerprint: this.generateFingerprint(userAgent, ip),
-        },
-      });
+      const device = await this.prisma.orm.public.Device.create({
+        userId,
+        name: this.getDeviceName(result),
+        deviceType: this.getDeviceType(result),
+        userAgent,
+        ipAddress: ip,
+        fingerprint: this.generateFingerprint(userAgent, ip),
+      } as never);
       deviceId = device.id;
     }
 
@@ -95,9 +97,9 @@ export class SessionIssuer {
 
   private getDeviceType(parser: UAParser.IResult): DeviceType {
     const { device } = parser;
-    if (device?.type === 'mobile') return DeviceType.MOBILE;
-    if (device?.type === 'tablet') return DeviceType.TABLET;
-    return DeviceType.DESKTOP;
+    if (device?.type === 'mobile') return prismaDb.nativeEnums.public.DeviceType.members.MOBILE;
+    if (device?.type === 'tablet') return prismaDb.nativeEnums.public.DeviceType.members.TABLET;
+    return prismaDb.nativeEnums.public.DeviceType.members.DESKTOP;
   }
 
   private getDeviceName(parser: UAParser.IResult): string {

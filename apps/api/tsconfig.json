@@ -16,7 +16,6 @@
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": "./src",
-    "baseUrl": "./",
     "ignoreDeprecations": "6.0",
     "incremental": true,
     "skipLibCheck": true,
@@ -27,8 +26,7 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
-      "@/*": ["./src/*"],
-      "@prisma/client": ["./src/generated/prisma"]
+      "@/*": ["./src/*"]
     }
   }
 }

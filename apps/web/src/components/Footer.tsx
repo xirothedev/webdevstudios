@@ -88,8 +88,8 @@ export function Footer({ variant = 'dark' }: FooterProps) {
               LIÊN HỆ
             </h3>
             <ul className={`space-y-2 text-xs ${isDark ? 'text-white/70' : 'text-gray-600'}`}>
-              {contactInfo.map((item, index) => (
-                <li key={index}>
+              {contactInfo.map((item) => (
+                <li key={item.label}>
                   {item.href ? (
                     <>
                       <span className="font-medium">{item.label}</span>{' '}

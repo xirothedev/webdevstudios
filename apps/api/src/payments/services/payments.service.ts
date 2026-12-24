@@ -1,4 +1,5 @@
-import { PaymentTransactionStatus } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type PaymentTransactionStatus = typeof prismaDb.nativeEnums.public.PaymentTransactionStatus.Value;
 import {
   BadRequestException,
   ConflictException,
@@ -66,7 +67,10 @@ export class PaymentsService {
     const existingTransaction = await this.paymentRepo.findByOrderId(orderId);
     if (existingTransaction) {
       // If transaction exists and is pending, return existing payment URL
-      if (existingTransaction.status === PaymentTransactionStatus.PENDING) {
+      if (
+        existingTransaction.status ===
+        prismaDb.nativeEnums.public.PaymentTransactionStatus.members.PENDING
+      ) {
         if (existingTransaction.paymentUrl) {
           return {
             paymentUrl: existingTransaction.paymentUrl,
@@ -109,7 +113,7 @@ export class PaymentsService {
       orderId: order.id,
       transactionCode,
       amount: Number(order.totalAmount),
-      status: PaymentTransactionStatus.PENDING,
+      status: prismaDb.nativeEnums.public.PaymentTransactionStatus.members.PENDING,
       paymentUrl,
     });
 
@@ -150,9 +154,15 @@ export class PaymentsService {
     }
 
     const order = paymentTransaction.order;
+    if (!order) {
+      throw new NotFoundException('Order not found for payment transaction');
+    }
 
     // Idempotency: already settled → 200 no-op
-    if (paymentTransaction.status === PaymentTransactionStatus.PAID) {
+    if (
+      paymentTransaction.status ===
+      prismaDb.nativeEnums.public.PaymentTransactionStatus.members.PAID
+    ) {
       this.logger.log(`Payment already processed: ${paymentData.orderCode}`);
       return true;
     }
@@ -181,7 +191,9 @@ export class PaymentsService {
       markTx: async (tx) => {
         await this.paymentRepo.updateStatus(
           paymentTransaction.id,
-          isSuccess ? PaymentTransactionStatus.PAID : PaymentTransactionStatus.FAILED,
+          isSuccess
+            ? prismaDb.nativeEnums.public.PaymentTransactionStatus.members.PAID
+            : prismaDb.nativeEnums.public.PaymentTransactionStatus.members.FAILED,
           verifiedData,
           tx,
         );

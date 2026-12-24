@@ -1,7 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, test } from 'bun:test';
 
-import { ProductSize, ProductSlug } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
 
 import { UpdateProductDto, UpdateProductSizesDto, UpdateProductStockDto } from '../dto';
 import { ProductRepo } from '../repo';

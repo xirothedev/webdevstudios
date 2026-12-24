@@ -17,4 +17,3 @@
 ## Code
 
 `infra/lib/prod-stack.ts` (`blueGreen()`).
-

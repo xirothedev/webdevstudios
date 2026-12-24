@@ -94,7 +94,7 @@ export class ProdStack extends Stack {
     });
     redis.addDependency(redisSubnets);
 
-    const appSecret = new secretsmanager.Secret(this, 'AppSecret', {
+    new secretsmanager.Secret(this, 'AppSecret', {
       secretName: 'webdev/prod/app',
       generateSecretString: {
         // All keys present with REPLACE_ME values; the human edits the JSON in place.

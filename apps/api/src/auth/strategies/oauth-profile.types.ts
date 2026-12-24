@@ -1,4 +1,5 @@
-import { OAuthProvider } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type OAuthProvider = typeof prismaDb.nativeEnums.public.OAuthProvider.Value;
 
 /**
  * Normalized profile every Passport strategy maps to before handing off to

@@ -36,10 +36,10 @@ export function TrustSection() {
     <section className="border-y border-white/5 bg-black/20 py-12">
       <div className="mx-auto max-w-7xl px-6">
         <div className="flex flex-wrap items-center justify-center gap-8 md:justify-between md:gap-4">
-          {brands.map((item, idx) => {
+          {brands.map((item) => {
             const Icon = item.icon;
             return (
-              <div key={idx} className="group flex cursor-default items-center gap-3">
+              <div key={item.text} className="group flex cursor-default items-center gap-3">
                 <div className="group-hover:bg-wds-accent/10 group-hover:text-wds-accent rounded-lg bg-white/5 p-2 text-white/70 transition-all duration-300">
                   <Icon className="h-5 w-5" strokeWidth={1.5} />
                 </div>

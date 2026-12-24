@@ -36,7 +36,7 @@ export function ProductFeatures({ features, title = 'Đặc điểm nổi bật'
       <ul className="space-y-3">
         {features.map((feature, index) => (
           <li
-            key={index}
+            key={feature}
             className="animate-in fade-in-0 slide-in-from-left-2 fill-mode-backwards flex items-center gap-3 text-sm text-white/70 duration-300"
             style={{ animationDelay: `${0.3 + index * 0.1}s` }}
           >

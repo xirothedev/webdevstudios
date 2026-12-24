@@ -3,16 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "bun test",
-    "cdk": "bunx --bun cdk"
+    "cdk": "bun x --bun cdk"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
-    "aws-cdk": "^2.180.0",
-    "aws-cdk-lib": "^2.180.0",
-    "constructs": "^10.4.2",
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1151.0",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
     "typescript": "^6.0.3",
-    "@types/bun": "^1.2.0"
+    "@types/bun": "^1.5.0"
   }
 }

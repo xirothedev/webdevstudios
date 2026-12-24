@@ -24,10 +24,8 @@ jobs:
         include:
           - app: api
             dockerfile: apps/api/Dockerfile
-            stack: prod
           - app: web
             dockerfile: apps/web/Dockerfile
-            stack: prod
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -45,8 +43,8 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ${{ steps.ecr.outputs.registry }}/webdev-${{ matrix.stack }}-${{ matrix.app }}:${{ github.ref_name }}
-            ${{ steps.ecr.outputs.registry }}/webdev-${{ matrix.stack }}-${{ matrix.app }}:latest
+            ${{ steps.ecr.outputs.registry }}/webdev-prod-${{ matrix.app }}:${{ github.ref_name }}
+            ${{ steps.ecr.outputs.registry }}/webdev-prod-${{ matrix.app }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -70,4 +68,4 @@ jobs:
           CDK_DEFAULT_REGION: ap-southeast-1
         run: |
           bun install --frozen-lockfile
-          bunx --bun cdk deploy --all --require-approval never -c tag=${{ github.ref_name }}
+          bun x --bun cdk deploy --all --require-approval never -c tag=${{ github.ref_name }}

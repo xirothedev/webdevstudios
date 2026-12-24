@@ -18,38 +18,37 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bunx --bun --no-install turbo run dev --parallel",
-    "build": "bunx --bun --no-install turbo run build",
-    "lint": "bunx --bun --no-install turbo run lint",
-    "test": "bunx --bun --no-install turbo run test",
-    "format": "bunx --bun --no-install prettier --write \"apps/api/**/*.{js,jsx,ts,tsx,json,yml,yaml}\" \"infra/**/*.{ts,json,yml}\" \"*.{js,jsx,ts,tsx,json,yml,yaml}\" && cd apps/web && bun run format",
-    "format:check": "bunx --bun --no-install prettier --check \"apps/api/**/*.{js,jsx,ts,tsx,json,yml,yaml}\" \"infra/**/*.{ts,json,yml}\" \"*.{js,jsx,ts,tsx,json,yml,yaml}\" && cd apps/web && bun run format:check",
-    "clean": "bunx --bun --no-install turbo run clean",
-    "prepare": "bunx --bun --no-install husky",
+    "dev": "bun x --bun --no-install turbo run dev",
+    "build": "bun x --bun --no-install turbo run build",
+    "lint": "bun x --bun --no-install oxlint --max-warnings=0 .",
+    "lint:fix": "bun x --bun --no-install oxlint --fix .",
+    "typecheck": "bun x --bun --no-install turbo run typecheck",
+    "test": "bun x --bun --no-install turbo run test",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "clean": "bun x --bun --no-install turbo run clean",
+    "prepare": "husky",
     "audit": "bun audit --audit-level=moderate",
     "audit:fix": "bun update --latest && bun audit --audit-level=moderate",
     "outdated": "bun outdated --recursive",
-    "lint:boundaries": "depcruise packages",
     "lint:app-boundaries": "depcruise apps/api/src --config .dependency-cruiser.cjs --output-type err --exclude node_modules"
   },
   "devDependencies": {
-    "dependency-cruiser": "^18.2.0",
+    "dependency-cruiser": "^18.9.1",
     "husky": "^9.1.7",
-    "lint-staged": "^17.0.5",
-    "oxlint": "^1.78.0",
-    "prettier": "^3.8.3",
-    "prettier-plugin-tailwindcss": "^0.8.0",
-    "turbo": "^2.9.14",
+    "lint-staged": "^17.7.1",
+    "oxlint": "^1.98.0",
+    "prisma": "^8.0.1",
+    "turbo": "2.11.17",
     "typescript": "^6.0.3"
   },
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.5.0",
   "engines": {
-    "node": ">=18.0.0",
-    "bun": ">=1.3.14"
+    "node": ">=22.18.0",
+    "bun": ">=1.5.0"
   },
   "trustedDependencies": [
     "@nestjs/core",
-    "@prisma/engines",
     "@scarf/scarf",
     "esbuild",
     "prisma",
@@ -62,7 +61,29 @@
     "nodemailer@<7.0.7": ">=7.0.7",
     "nodemailer@<=7.0.10": ">=7.0.11",
     "mjml": "^5.0.0-alpha.4",
-    "@hono/node-server": "1.19.13",
     "postcss": "8.5.15"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "version": ">=1.5.0",
+      "onFail": "error"
+    },
+    "runtime": {
+      "name": "bun",
+      "version": ">=1.5.0",
+      "onFail": "error"
+    }
+  },
+  "dependencies": {
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9"
   }
 }

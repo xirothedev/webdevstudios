@@ -83,9 +83,8 @@ By participating in this project, you agree to:
 
    ```bash
    cd apps/api
-   bun run prisma:migrate
-   bun run prisma:generate
-   bun run prisma:seed
+   bun run db:migrate
+   bun run db:seed
    ```
 
 5. **Start development servers**:
@@ -105,9 +104,9 @@ By participating in this project, you agree to:
 
 ### Code Style
 
-- **Formatting**: Prettier (auto-format on save)
-- **Linting**: ESLint (must pass before commit)
-- **Imports**: Sorted with simple-import-sort
+- **Formatting**: Oxfmt via `bun fmt` (run before commit)
+- **Linting**: Oxlint via `bun run lint` (must pass before commit)
+- **Imports**: Keep the manual order below (Oxfmt does not sort imports)
 - **Comments**: English only, JSDoc for public APIs
 
 ### Import Order

@@ -1,13 +1,14 @@
-import {
-  OrderStatus,
-  PaymentStatus,
-  PaymentTransactionStatus,
-  Prisma,
-  ProductSize,
-} from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type OrderStatus = typeof prismaDb.nativeEnums.public.OrderStatus.Value;
+type PaymentStatus = typeof prismaDb.nativeEnums.public.PaymentStatus.Value;
+type PaymentTransactionStatus = typeof prismaDb.nativeEnums.public.PaymentTransactionStatus.Value;
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '@/prisma/contract.d.js';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@/prisma';
+import { money } from '@/prisma/money';
 import { PAYMENT_TRANSACTION_SELECT, type PaymentTransactionRow } from './payment.selects';
 
 export type PaymentTransactionWithOrder = PaymentTransactionRow & {
@@ -17,9 +18,9 @@ export type PaymentTransactionWithOrder = PaymentTransactionRow & {
     userId: string;
     status: OrderStatus;
     paymentStatus: PaymentStatus;
-    totalAmount: Prisma.Decimal;
+    totalAmount: string;
     items: Array<{ productId: string | null; size: ProductSize | null; quantity: number }>;
-  };
+  } | null;
 };
 
 export type TransactionListResult = {
@@ -27,12 +28,12 @@ export type TransactionListResult = {
     id: string;
     orderId: string;
     transactionCode: string;
-    amount: Prisma.Decimal;
+    amount: string;
     status: PaymentTransactionStatus;
     paymentUrl: string | null;
     createdAt: Date;
     updatedAt: Date;
-    order: { id: string; code: string; userId: string; totalAmount: Prisma.Decimal };
+    order: { id: string; code: string; userId: string; totalAmount: string };
   }>;
   pagination: { page: number; limit: number; total: number; totalPages: number };
 };
@@ -40,6 +41,10 @@ export type TransactionListResult = {
 @Injectable()
 export class PaymentRepo {
   constructor(private readonly prisma: PrismaService) {}
+
+  private get transactions() {
+    return this.prisma.orm.public.PaymentTransaction;
+  }
 
   async create(data: {
     orderId: string;
@@ -49,63 +54,50 @@ export class PaymentRepo {
     paymentUrl?: string;
     payosData?: unknown;
   }): Promise<PaymentTransactionRow> {
-    return this.prisma.paymentTransaction.create({
-      data: {
-        orderId: data.orderId,
-        transactionCode: data.transactionCode,
-        amount: data.amount,
-        status: data.status,
-        paymentUrl: data.paymentUrl,
-        payosData: data.payosData as object,
-      },
-      select: PAYMENT_TRANSACTION_SELECT,
+    return this.transactions.select(...PAYMENT_TRANSACTION_SELECT).create({
+      orderId: data.orderId,
+      transactionCode: data.transactionCode,
+      amount: money(data.amount),
+      status: data.status,
+      paymentUrl: data.paymentUrl,
+      payosData: data.payosData as never,
     });
   }
 
   async findByOrderId(orderId: string): Promise<PaymentTransactionRow | null> {
-    return this.prisma.paymentTransaction.findUnique({
-      where: { orderId },
-      select: PAYMENT_TRANSACTION_SELECT,
-    });
+    return this.transactions
+      .where({ orderId })
+      .select(...PAYMENT_TRANSACTION_SELECT)
+      .first();
   }
 
   async findByTransactionCode(
     transactionCode: string,
   ): Promise<PaymentTransactionWithOrder | null> {
-    return this.prisma.paymentTransaction.findUnique({
-      where: { transactionCode },
-      select: {
-        ...PAYMENT_TRANSACTION_SELECT,
-        order: {
-          select: {
-            id: true,
-            code: true,
-            userId: true,
-            status: true,
-            paymentStatus: true,
-            totalAmount: true,
-            items: { select: { productId: true, size: true, quantity: true } },
-          },
-        },
-      },
-    });
+    return this.transactions
+      .where({ transactionCode })
+      .select(...PAYMENT_TRANSACTION_SELECT)
+      .include('order', (o) =>
+        o
+          .select('id', 'code', 'userId', 'status', 'paymentStatus', 'totalAmount')
+          .include('items', (i) => i.select('productId', 'size', 'quantity')),
+      )
+      .first();
   }
 
   async updateStatus(
     id: string,
     status: PaymentTransactionStatus,
     payosData?: unknown,
-    tx?: Prisma.TransactionClient,
-  ): Promise<PaymentTransactionRow> {
+    tx?: PostgresTransactionContext<Contract>,
+  ): Promise<PaymentTransactionRow | null> {
     const client = tx ?? this.prisma;
-    return client.paymentTransaction.update({
-      where: { id },
-      data: {
+    return client.orm.public.PaymentTransaction.where({ id })
+      .select(...PAYMENT_TRANSACTION_SELECT)
+      .updateFirst({
         status,
-        payosData: payosData ? (payosData as object) : undefined,
-      },
-      select: PAYMENT_TRANSACTION_SELECT,
-    });
+        payosData: (payosData ?? undefined) as never,
+      });
   }
 
   async listTransactions(
@@ -113,27 +105,21 @@ export class PaymentRepo {
     limit: number = 10,
     status?: PaymentTransactionStatus,
   ): Promise<TransactionListResult> {
-    const skip = (page - 1) * limit;
+    const offset = (page - 1) * limit;
+    const base = status ? this.transactions.where({ status }) : this.transactions;
 
-    const where: { status?: PaymentTransactionStatus } = {};
-    if (status) {
-      where.status = status;
-    }
-
-    const [transactions, total] = await Promise.all([
-      this.prisma.paymentTransaction.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        select: {
-          ...PAYMENT_TRANSACTION_SELECT,
-          order: { select: { id: true, code: true, userId: true, totalAmount: true } },
-        },
-      }),
-      this.prisma.paymentTransaction.count({ where }),
+    const [transactions, agg] = await Promise.all([
+      base
+        .select(...PAYMENT_TRANSACTION_SELECT)
+        .include('order', (o) => o.select('id', 'code', 'userId', 'totalAmount'))
+        .orderBy((t) => t.createdAt.desc())
+        .offset(offset)
+        .limit(limit)
+        .all(),
+      base.aggregate((a) => ({ total: a.count() })),
     ]);
 
+    const total = agg.total;
     const totalPages = Math.ceil(total / limit);
 
     return {
@@ -146,12 +132,14 @@ export class PaymentRepo {
         paymentUrl: transaction.paymentUrl,
         createdAt: transaction.createdAt,
         updatedAt: transaction.updatedAt,
-        order: {
-          id: transaction.order.id,
-          code: transaction.order.code,
-          userId: transaction.order.userId,
-          totalAmount: transaction.order.totalAmount,
-        },
+        order: transaction.order
+          ? {
+              id: transaction.order.id,
+              code: transaction.order.code,
+              userId: transaction.order.userId,
+              totalAmount: transaction.order.totalAmount,
+            }
+          : { id: '', code: '', userId: '', totalAmount: '' },
       })),
       pagination: { page, limit, total, totalPages },
     };

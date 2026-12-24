@@ -20,7 +20,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { EventType } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type EventType = typeof prismaDb.nativeEnums.public.EventType.Value;
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
@@ -61,8 +62,11 @@ export class UpdateEventDto {
   @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Loại sự kiện', enum: EventType })
-  @IsEnum(EventType)
+  @ApiPropertyOptional({
+    description: 'Loại sự kiện',
+    enum: prismaDb.nativeEnums.public.EventType.members,
+  })
+  @IsEnum(prismaDb.nativeEnums.public.EventType.members)
   @IsOptional()
   type?: EventType;
 

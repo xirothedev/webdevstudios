@@ -39,19 +39,19 @@ describe('UsersService.getUserById privacy branch', () => {
   test('self request sees private data', async () => {
     const service = makeService();
     const result = await service.getUserById('user-1', 'user-1');
-    expect(result).toEqual(fullUser);
+    expect(result as unknown).toEqual(fullUser);
   });
 
   test('admin requester sees private data', async () => {
     const service = makeService();
     const result = await service.getUserById('user-1', 'other-user', 'ADMIN');
-    expect(result).toEqual(fullUser);
+    expect(result as unknown).toEqual(fullUser);
   });
 
   test('anonymous/other requester sees only public shape', async () => {
     const service = makeService();
     const result = await service.getUserById('user-1', undefined);
-    expect(result).toEqual({
+    expect(result as unknown).toEqual({
       id: 'user-1',
       fullName: 'Test User',
       avatar: 'https://example.com/a.webp',
@@ -174,7 +174,7 @@ describe('UsersService.updateAvatar', () => {
 
     const result = await service.updateAvatar('user-1', file);
 
-    expect(result.avatar).toBe('https://example.com/new.webp');
+    expect(String(result.avatar)).toBe('https://example.com/new.webp');
   });
 });
 
@@ -219,7 +219,7 @@ describe('UsersService.deleteUser', () => {
 describe('UsersService reads & admin listings', () => {
   test('getOwnProfile returns the user or throws NotFound', async () => {
     const ok = makeService();
-    expect((await ok.getOwnProfile('user-1')).id).toBe('user-1');
+    expect(String((await ok.getOwnProfile('user-1')).id)).toBe('user-1');
 
     const missing = makeService({ findById: async () => null });
     await expect(missing.getOwnProfile('ghost')).rejects.toThrow(NotFoundException);
@@ -239,7 +239,7 @@ describe('UsersService reads & admin listings', () => {
     const result = await service.listUsers(2, 10, 'USER' as never);
 
     expect(result.pagination).toEqual({ page: 2, limit: 10, total: 11, totalPages: 2 });
-    expect(result.users[0].email).toBe('user@example.com');
+    expect(String(result.users[0].email)).toBe('user@example.com');
   });
 
   test('searchUsers projects the public shape for non-admins', async () => {
@@ -249,7 +249,7 @@ describe('UsersService reads & admin listings', () => {
 
     const result = await service.searchUsers('test', 1, 10, 'USER' as never);
 
-    expect(result.users).toEqual([
+    expect(result.users as unknown).toEqual([
       { id: 'user-1', fullName: 'Test User', avatar: 'https://example.com/a.webp' },
     ]);
   });

@@ -74,76 +74,77 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  let post: Awaited<ReturnType<typeof blogApi.getPostBySlug>>;
   try {
     const { slug } = await params;
-    const post = await blogApi.getPostBySlug(slug, true);
-
-    if (!post.isPublished) {
-      notFound();
-    }
-
-    if (!('content' in post)) {
-      notFound();
-    }
-
-    return (
-      <div className="bg-wds-background min-h-screen">
-        <Navbar />
-        <article className="container mx-auto px-4 py-16 pt-24">
-          <div className="mx-auto max-w-4xl">
-            {/* Back to Blog Button */}
-            <div className="mb-6">
-              <Button
-                asChild
-                variant="ghost"
-                className="text-wds-text/70 hover:text-wds-text hover:bg-white/5"
-              >
-                <Link href="/blog" className="flex items-center gap-2">
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Quay về blog</span>
-                </Link>
-              </Button>
-            </div>
-
-            {post.coverImage && (
-              <div className="relative mb-8 h-64 w-full overflow-hidden rounded-lg md:h-96">
-                <Image
-                  src={post.coverImage}
-                  alt={post.title}
-                  fill
-                  className="object-cover"
-                  priority
-                  sizes="(max-width: 768px) 100vw, 896px"
-                />
-              </div>
-            )}
-
-            <header className="mb-8">
-              <h1 className="text-wds-text mb-4 text-4xl font-bold md:text-5xl">{post.title}</h1>
-
-              <div className="text-wds-text/70 flex flex-wrap items-center gap-4 text-sm">
-                <span>{post.author.fullName || 'Anonymous'}</span>
-                {post.publishedAt && (
-                  <span>
-                    {new Date(post.publishedAt).toLocaleDateString('vi-VN', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
-                  </span>
-                )}
-                <span>{post.viewCount} lượt xem</span>
-              </div>
-            </header>
-
-            <BlogPostContentMDX content={post.content} />
-          </div>
-        </article>
-        <Footer />
-      </div>
-    );
+    post = await blogApi.getPostBySlug(slug, true);
   } catch (error) {
     console.error('Error fetching blog post:', error);
     notFound();
   }
+
+  if (!post.isPublished) {
+    notFound();
+  }
+
+  if (!('content' in post)) {
+    notFound();
+  }
+
+  return (
+    <div className="bg-wds-background min-h-screen">
+      <Navbar />
+      <article className="container mx-auto px-4 py-16 pt-24">
+        <div className="mx-auto max-w-4xl">
+          {/* Back to Blog Button */}
+          <div className="mb-6">
+            <Button
+              asChild
+              variant="ghost"
+              className="text-wds-text/70 hover:text-wds-text hover:bg-white/5"
+            >
+              <Link href="/blog" className="flex items-center gap-2">
+                <ArrowLeft className="h-4 w-4" />
+                <span>Quay về blog</span>
+              </Link>
+            </Button>
+          </div>
+
+          {post.coverImage && (
+            <div className="relative mb-8 h-64 w-full overflow-hidden rounded-lg md:h-96">
+              <Image
+                src={post.coverImage}
+                alt={post.title}
+                fill
+                className="object-cover"
+                priority
+                sizes="(max-width: 768px) 100vw, 896px"
+              />
+            </div>
+          )}
+
+          <header className="mb-8">
+            <h1 className="text-wds-text mb-4 text-4xl font-bold md:text-5xl">{post.title}</h1>
+
+            <div className="text-wds-text/70 flex flex-wrap items-center gap-4 text-sm">
+              <span>{post.author.fullName || 'Anonymous'}</span>
+              {post.publishedAt && (
+                <span>
+                  {new Date(post.publishedAt).toLocaleDateString('vi-VN', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </span>
+              )}
+              <span>{post.viewCount} lượt xem</span>
+            </div>
+          </header>
+
+          <BlogPostContentMDX content={post.content} />
+        </div>
+      </article>
+      <Footer />
+    </div>
+  );
 }

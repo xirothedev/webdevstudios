@@ -26,7 +26,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { AuthLayout } from '@/components/auth/AuthLayout';
@@ -54,7 +54,7 @@ function Verify2FAContent() {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<Verify2FAFormData>({
     resolver: zodResolver(verify2FASchema),
@@ -64,7 +64,7 @@ function Verify2FAContent() {
   });
 
   const verify2FAMutation = useVerify2FA();
-  const code = watch('code');
+  const code = useWatch({ control, name: 'code' });
   const { mutate: submitCode } = verify2FAMutation;
 
   // Auto-submit when code has 6 digits

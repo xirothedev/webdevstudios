@@ -4,16 +4,16 @@
 ![License](https://img.shields.io/badge/license-Source%20Available-orange.svg)
 [![GitHub Sponsors](https://img.shields.io/github/sponsors/xirothedev?logo=github&style=flat&color=ea4aaa)](https://github.com/sponsors/xirothedev)
 ![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)
-![Bun](https://img.shields.io/badge/Bun-%3E%3D1.3.14-orange.svg)
-![Next.js](https://img.shields.io/badge/Next.js-16.1.1-black.svg)
-![NestJS](https://img.shields.io/badge/NestJS-11.x-ea2845.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)
+![Bun](https://img.shields.io/badge/Bun-%3E%3D1.5.0-orange.svg)
+![Next.js](https://img.shields.io/badge/Next.js-16.2.6-black.svg)
+![NestJS](https://img.shields.io/badge/NestJS-12.x-ea2845.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.x-blue.svg)
 ![Turborepo](https://img.shields.io/badge/Turborepo-2.x-EF4444.svg)
-![Prisma](https://img.shields.io/badge/Prisma-7.2.0-2D3748.svg)
+![Prisma](https://img.shields.io/badge/Prisma-7.10.1-2D3748.svg)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Latest-336791.svg)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-38B2AC.svg)
 
-A fullstack monorepo e-commerce platform built with Next.js 16 and NestJS 11, featuring a modern tech stack and comprehensive features for both customers and administrators.
+A fullstack monorepo e-commerce platform built with Next.js 16 and NestJS 12, featuring a modern tech stack and comprehensive features for both customers and administrators.
 
 ## 📋 Table of Contents
 
@@ -31,9 +31,9 @@ A fullstack monorepo e-commerce platform built with Next.js 16 and NestJS 11, fe
 WebDev Studios E-commerce Platform is a monorepo fullstack application built with:
 
 - **Frontend**: Next.js 16 (App Router) with TypeScript, Tailwind CSS v4, and motion/react
-- **Backend**: NestJS 11 with a controller → service → repository architecture, PostgreSQL, and Prisma ORM
+- **Backend**: NestJS 12 with a controller → service → repository architecture, PostgreSQL, and Prisma ORM
 - **Monorepo**: Turborepo for efficient build and development workflows
-- **Runtime & Package Manager**: Bun 1.3.x
+- **Runtime & Package Manager**: Bun 1.5.x
 
 The platform serves as both a showcase website for WebDev Studios club and an e-commerce store selling 4 fixed products: T-shirt, Mouse Pad, Lanyard, and Keychain.
 
@@ -41,10 +41,10 @@ The platform serves as both a showcase website for WebDev Studios club and an e-
 
 ### Frontend (`apps/web`)
 
-- **Framework**: Next.js 16.1.1 (App Router)
+- **Framework**: Next.js 16.2.6 (App Router)
 - **Language**: TypeScript 5.x
 - **Styling**: Tailwind CSS v4
-- **Animations**: motion/react v12.23.26
+- **Animations**: motion/react
 - **UI Components**: shadcn/ui (Radix UI primitives)
 - **Icons**: Lucide React
 - **State Management**: React Server Components (RSC-first), TanStack Query
@@ -57,10 +57,10 @@ The platform serves as both a showcase website for WebDev Studios club and an e-
 
 ### Backend (`apps/api`)
 
-- **Framework**: NestJS 11.x
-- **Language**: TypeScript 5.7.3
+- **Framework**: NestJS 12.x
+- **Language**: TypeScript 6.x
 - **Architecture**: Controller → Service → Repository per module
-- **Database**: PostgreSQL with Prisma 7.2.0
+- **Database**: PostgreSQL with Prisma 7.10.1
 - **Authentication**: JWT with Passport.js
 - **OAuth**: Google OAuth 2.0, GitHub OAuth
 - **2FA**: TOTP (Time-based One-Time Password) with Speakeasy
@@ -77,9 +77,9 @@ The platform serves as both a showcase website for WebDev Studios club and an e-
 ### DevOps & Tools
 
 - **Monorepo**: Turborepo 2.x
-- **Runtime & Package Manager**: Bun 1.3.14
-- **Linting**: ESLint 9.x
-- **Formatting**: Prettier 3.x
+- **Runtime & Package Manager**: Bun 1.5.0
+- **Linting**: Oxlint 1.98 (root `.oxlintrc.json`)
+- **Formatting**: Oxfmt via `bun fmt` (root `.oxfmtrc.json`)
 - **Git Hooks**: Husky + lint-staged
 
 ## 🏗 Architecture
@@ -438,7 +438,7 @@ Each module follows the same layout: `<module>/{controller, module, services/, r
 ### Prerequisites
 
 - Node.js >= 18.0.0
-- Bun >= 1.3.14
+- Bun >= 1.5.0
 - PostgreSQL database
 - Redis (optional, for caching and rate limiting)
 - Cloudflare R2 account (for file storage)
@@ -522,7 +522,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4000/v1
 cd apps/api
 bun run prisma:migrate
 bun run prisma:generate
-bun run prisma:seed
+bun run db:seed
 ```
 
 5. **Start development servers**
@@ -548,7 +548,7 @@ This will start:
 bun run dev          # Start all apps in development mode
 bun run build        # Build all apps
 bun run lint         # Lint all apps
-bun run format       # Format code with Prettier
+bun run format       # Format code with Oxfmt (bun fmt)
 bun run clean        # Clean build artifacts
 ```
 
@@ -558,8 +558,6 @@ bun run clean        # Clean build artifacts
 bun run dev          # Start Next.js dev server
 bun run build        # Build for production
 bun run start        # Start production server
-bun run lint         # Run ESLint
-bun run format       # Format code
 ```
 
 **Backend** (`apps/api`):
@@ -568,27 +566,24 @@ bun run format       # Format code
 bun run dev              # Start NestJS dev server (watch mode)
 bun run build            # Build for production
 bun run start            # Start production server
-bun run lint             # Run ESLint
 bun run prisma:migrate   # Run database migrations
 bun run prisma:generate  # Generate Prisma Client
 bun run prisma:studio    # Open Prisma Studio
-bun run prisma:seed      # Seed database
+bun run db:seed      # Seed database
 ```
 
 ### Code Quality
 
-- **Linting**: ESLint with Next.js and NestJS configs
-- **Formatting**: Prettier with Tailwind plugin
-- **Type Checking**: TypeScript strict mode
-- **Import Sorting**: simple-import-sort (automatic)
+- **Linting**: Oxlint with the root `.oxlintrc.json`
+- **Formatting**: Oxfmt via `bun fmt` with the root `.oxfmtrc.json`
+- **Type Checking**: `bun check` (TypeScript)
 
 ### Git Workflow
 
-- **Commit Messages**: `[TYPE] - Description`
-  - Types: `feat`, `fix`, `chore`, `refactor`, `docs`, `style`
+- **Commit Messages**: Conventional Commits (`feat:`, `fix:`, `chore:`)
+  - Scopes name the affected app or package
 - **Pre-commit Hooks**: Husky + lint-staged
-  - Auto-format code
-  - Lint check
+  - Staged Oxlint fixes, then `bun fmt --staged`
 
 ## 📁 Project Structure
 
@@ -624,8 +619,7 @@ webdevstudios/
 │       │   └── schema/         # Prisma schema files
 │       └── package.json
 ├── docs/                       # Documentation
-├── .cursor/
-│   └── rules/                  # Cursor IDE rules
+├── infra/                      # AWS CDK stacks
 ├── package.json                # Root workspace config
 ├── bun.lock                    # Bun lockfile
 ├── turbo.json                  # Turborepo config

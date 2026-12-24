@@ -48,6 +48,7 @@ export function NumberTicker({
   const [display, setDisplay] = useState(startValue);
   const displayRef = useRef(startValue);
   const animated = useRef(false);
+  const initial = useRef({ value, startValue, direction, delay });
 
   useEffect(() => {
     const el = ref.current;
@@ -72,9 +73,15 @@ export function NumberTicker({
         if (!entries[0].isIntersecting || animated.current) return;
         animated.current = true;
         io.disconnect();
-        const from = direction === 'down' ? value : startValue;
-        const to = direction === 'down' ? startValue : value;
-        timer = window.setTimeout(() => tween(from, to), delay * 1000);
+        const {
+          value: target,
+          startValue: initialValue,
+          direction: dir,
+          delay: wait,
+        } = initial.current;
+        const from = dir === 'down' ? target : initialValue;
+        const to = dir === 'down' ? initialValue : target;
+        timer = window.setTimeout(() => tween(from, to), wait * 1000);
       },
       { rootMargin: '0px' },
     );
@@ -84,7 +91,6 @@ export function NumberTicker({
       cancelAnimationFrame(raf);
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Follow dynamic updates (e.g. cart quantity) once the intro run is done
@@ -94,7 +100,7 @@ export function NumberTicker({
     setDisplay(value);
   }, [value]);
 
-  const fmt = Intl.NumberFormat('en-US', {
+  const numberFormat = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: decimalPlaces,
     maximumFractionDigits: decimalPlaces,
   });
@@ -105,7 +111,7 @@ export function NumberTicker({
       className={cn('inline-block tracking-wider text-black tabular-nums', className)}
       {...props}
     >
-      {fmt.format(Math.round(display * 10 ** decimalPlaces) / 10 ** decimalPlaces)}
+      {numberFormat.format(Math.round(display * 10 ** decimalPlaces) / 10 ** decimalPlaces)}
     </span>
   );
 }

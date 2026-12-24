@@ -5,7 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductSlug } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
 
 import { OrderRepo } from '@/orders/repo';
 import { ProductRepo } from '@/products/repo';

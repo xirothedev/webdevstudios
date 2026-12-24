@@ -20,7 +20,9 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { User } from '@prisma/client';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '@/prisma/contract.d.js';
+type User = Scalars<Models.public_User>;
 import { Injectable } from '@nestjs/common';
 import { PassportSerializer } from '@nestjs/passport';
 
@@ -38,9 +40,7 @@ export class SessionSerializer extends PassportSerializer {
 
   async deserializeUser(user: User, done: (err: Error | null, user?: User | null) => void) {
     try {
-      const data = await this.prisma.user.findUnique({
-        where: { id: user.id },
-      });
+      const data = await this.prisma.orm.public.User.where({ id: user.id }).first();
       done(null, data);
     } catch (error) {
       done(error instanceof Error ? error : new Error(String(error)));

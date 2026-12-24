@@ -50,7 +50,7 @@ interface TableFiltersProps {
 export function TableFilters({
   searchPlaceholder = 'Search...',
   onSearchChange,
-  filters = [],
+  filters,
   onClear,
 }: TableFiltersProps) {
   const [searchValue, setSearchValue] = useState('');
@@ -60,7 +60,7 @@ export function TableFilters({
     onSearchChange?.(value);
   };
 
-  const hasActiveFilters = searchValue || filters.some((f) => f.value);
+  const hasActiveFilters = searchValue || filters?.some((f) => f.value);
 
   return (
     <div className="border-wds-accent/30 bg-wds-background flex flex-wrap items-center gap-4 rounded-2xl border p-4">
@@ -76,7 +76,7 @@ export function TableFilters({
           />
         </div>
       )}
-      {filters.map((filter) => (
+      {filters?.map((filter) => (
         <div key={filter.id} className="min-w-[150px]">
           {filter.type === 'select' && filter.options ? (
             <select

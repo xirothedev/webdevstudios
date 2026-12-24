@@ -27,4 +27,4 @@ The four enforced rules: entry-point boundary (outside code imports only root fi
 bun run lint:boundaries   # depcruise packages
 ```
 
-Copy `packages/example/` to start a new package, or delete it.
+Create `packages/<name>/` with root entry points and private subfolders.

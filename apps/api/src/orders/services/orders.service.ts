@@ -1,12 +1,10 @@
-import {
-  OrderStatus,
-  PaymentStatus,
-  PaymentTransactionStatus,
-  Prisma,
-  ProductSize,
-  ProductSlug,
-  UserRole,
-} from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type OrderStatus = typeof prismaDb.nativeEnums.public.OrderStatus.Value;
+type PaymentTransactionStatus = typeof prismaDb.nativeEnums.public.PaymentTransactionStatus.Value;
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '@/prisma/contract.d.js';
 import {
   BadRequestException,
   ConflictException,
@@ -23,7 +21,7 @@ import { availableStock, ProductRepo, type StockItem } from '@/products/repo';
 import { CreateOrderDto, OrderDto, OrderListResponseDto } from '../dto';
 import { OrderRepo, OrderRow } from '../repo';
 
-// ponytail: mirrors apps/web/src/lib/shipping.ts and the Go API — keep in sync
+// ponytail: mirrors apps/web/src/lib/shipping.ts — keep in sync
 const FREE_SHIPPING_THRESHOLD = 500_000;
 const SHIPPING_FEE = 30_000;
 
@@ -149,15 +147,15 @@ export class OrderService {
 
     const finalAmount = totalAmount + shippingFee - discountValue;
 
-    const order = await this.prisma.$transaction(async (tx) => {
+    const order = await this.prisma.transaction(async (tx) => {
       const orderCode = await this.orderRepo.generateOrderCode(tx);
 
       const orderRecord = await this.orderRepo.create(
         {
           userId,
           code: orderCode,
-          status: OrderStatus.PENDING,
-          paymentStatus: PaymentStatus.PENDING,
+          status: prismaDb.nativeEnums.public.OrderStatus.members.PENDING,
+          paymentStatus: prismaDb.nativeEnums.public.PaymentStatus.members.PENDING,
           totalAmount: finalAmount,
           shippingFee,
           discountValue,
@@ -194,7 +192,10 @@ export class OrderService {
     }
 
     // Only owner or admin can view order
-    if (order.userId !== userId && requesterRole !== UserRole.ADMIN) {
+    if (
+      order.userId !== userId &&
+      requesterRole !== prismaDb.nativeEnums.public.UserRole.members.ADMIN
+    ) {
       throw new ForbiddenException('Access denied');
     }
 
@@ -226,7 +227,7 @@ export class OrderService {
     requesterRole: string,
   ): Promise<OrderDto> {
     // Only admin can update order status
-    if (requesterRole !== UserRole.ADMIN) {
+    if (requesterRole !== prismaDb.nativeEnums.public.UserRole.members.ADMIN) {
       throw new ForbiddenException('Only admin can update order status');
     }
 
@@ -249,7 +250,7 @@ export class OrderService {
     opts: {
       paid: boolean;
       payosData?: unknown;
-      markTx?: (tx: Prisma.TransactionClient) => Promise<void>;
+      markTx?: (tx: PostgresTransactionContext<Contract>) => Promise<void>;
     },
   ): Promise<OrderDto | null> {
     const order = await this.orderRepo.findById(orderId);
@@ -258,7 +259,7 @@ export class OrderService {
     }
     const items = this.stockItems(order.items);
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.transaction(async (tx) => {
       const claimed = await this.orderRepo.claimSettled(orderId, opts.paid, tx);
       if (claimed === 0) {
         return null;
@@ -270,7 +271,9 @@ export class OrderService {
         await this.markTransaction(
           tx,
           orderId,
-          opts.paid ? PaymentTransactionStatus.PAID : PaymentTransactionStatus.FAILED,
+          opts.paid
+            ? prismaDb.nativeEnums.public.PaymentTransactionStatus.members.PAID
+            : prismaDb.nativeEnums.public.PaymentTransactionStatus.members.FAILED,
           opts.payosData,
         );
       }
@@ -304,7 +307,7 @@ export class OrderService {
     }
 
     // Only allow cancellation if order is PENDING
-    if (order.status !== OrderStatus.PENDING) {
+    if (order.status !== prismaDb.nativeEnums.public.OrderStatus.members.PENDING) {
       throw new BadRequestException(
         `Cannot cancel order with status ${order.status}. Only PENDING orders can be cancelled.`,
       );
@@ -331,12 +334,12 @@ export class OrderService {
     }
 
     // Check if order can be expired (idempotent check)
-    if (order.status !== OrderStatus.PENDING) {
+    if (order.status !== prismaDb.nativeEnums.public.OrderStatus.members.PENDING) {
       this.logger.log(`Order ${orderId} cannot be expired - status is ${order.status}`);
       return;
     }
 
-    if (order.paymentStatus !== PaymentStatus.PENDING) {
+    if (order.paymentStatus !== prismaDb.nativeEnums.public.PaymentStatus.members.PENDING) {
       this.logger.log(
         `Order ${orderId} cannot be expired - payment status is ${order.paymentStatus}`,
       );
@@ -347,7 +350,12 @@ export class OrderService {
       orderId,
       this.stockItems(order.items),
       (tx) => this.orderRepo.expirePending(orderId, tx),
-      (tx) => this.markTransaction(tx, orderId, PaymentTransactionStatus.EXPIRED),
+      (tx) =>
+        this.markTransaction(
+          tx,
+          orderId,
+          prismaDb.nativeEnums.public.PaymentTransactionStatus.members.EXPIRED,
+        ),
     );
 
     if (!claimed) {
@@ -362,10 +370,10 @@ export class OrderService {
   private async claimAndRelease(
     orderId: string,
     items: StockItem[],
-    claim: (tx: Prisma.TransactionClient) => Promise<number>,
-    afterClaim?: (tx: Prisma.TransactionClient) => Promise<void>,
+    claim: (tx: PostgresTransactionContext<Contract>) => Promise<number>,
+    afterClaim?: (tx: PostgresTransactionContext<Contract>) => Promise<void>,
   ): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.transaction(async (tx) => {
       const claimed = await claim(tx);
       if (claimed === 0) {
         return false;
@@ -378,18 +386,16 @@ export class OrderService {
   }
 
   private async markTransaction(
-    tx: Prisma.TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     orderId: string,
     status: PaymentTransactionStatus,
     payosData?: unknown,
   ): Promise<void> {
-    const paymentTransaction = await tx.paymentTransaction.findUnique({
-      where: { orderId },
-    });
+    const paymentTransaction = await tx.orm.public.PaymentTransaction.where({ orderId }).first();
     if (paymentTransaction) {
-      await tx.paymentTransaction.update({
-        where: { id: paymentTransaction.id },
-        data: { status, ...(payosData ? { payosData: payosData as object } : {}) },
+      await tx.orm.public.PaymentTransaction.where({ id: paymentTransaction.id }).updateFirst({
+        status,
+        ...(payosData ? { payosData: payosData as never } : {}),
       });
     }
   }

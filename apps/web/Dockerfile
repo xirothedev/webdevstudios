@@ -1,6 +1,6 @@
 # Base stage with Bun
-# Digest-pinned oven/bun:1.3.14-alpine (matches packageManager in package.json).
-FROM oven/bun:1.3.14-alpine@sha256:5acc90a93e91ff07bf72aa90a7c9f0fa189765aec90b47bdbf2152d2196383c0 AS base
+# Digest-pinned oven/bun:1.5.0-alpine (matches packageManager in package.json).
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS base
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
@@ -10,10 +10,6 @@ COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY apps/api/package.json ./apps/api/
 COPY infra/package.json ./infra/
-# Copy Prisma schema and config for the API workspace postinstall script
-COPY apps/api/prisma.config.ts ./apps/api/
-COPY apps/api/prisma ./apps/api/prisma
-COPY apps/api/tsconfig.json ./apps/api/
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts --linker isolated
 

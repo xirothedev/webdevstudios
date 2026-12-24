@@ -9,20 +9,29 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  # Optional remote cache. Jobs stay green when these are empty: turbo falls
+  # back to the local cache, which the workflow restores via actions/cache.
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
 
 jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -32,43 +41,90 @@ jobs:
               - 'packages/**'
               - 'turbo.json'
               - 'bun.lock'
+              - '.oxlintrc.json'
+              - '.oxfmtrc.json'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
 
   lint:
-    name: Lint
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
+    name: Format, lint & typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # --affected needs history to diff against the base commit.
+          fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-bun-node
-      - run: bunx --bun --no-install turbo run lint
-      - run: bun run format:check
-      - run: bun run lint:boundaries
+      - name: Format check
+        run: bun run format:check
+      - name: Lint
+        run: bun run lint
+      - name: Turbo typecheck
+        run: >-
+          bun x --bun --no-install turbo run typecheck
+          ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
+          --continue=dependencies-successful --log-order=grouped --summarize
+      - name: Prisma 8 contract artifacts up to date
+        working-directory: apps/api
+        run: |
+          bun x --bun --no-install prisma contract emit
+          cd ../..
+          git diff --exit-code apps/api/src/prisma/contract.json apps/api/src/prisma/contract.d.ts
+      - run: bun run lint:app-boundaries
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: turbo-runs-lint
+          path: .turbo/runs
+          retention-days: 7
 
   test:
     name: Test
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-bun-node
-      - run: bunx --bun --no-install turbo run test
+      - name: Turbo test
+        run: >-
+          bun x --bun --no-install turbo run test
+          ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
+          --continue=dependencies-successful --log-order=grouped --summarize
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: turbo-runs-test
+          path: .turbo/runs
+          retention-days: 7
 
   build:
     name: Build
     needs: [changes, lint, test]
-    if: needs.changes.outputs.app == 'true' && !cancelled()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-bun-node
-      - run: bunx --bun --no-install turbo run build
+      - name: Turbo build
+        run: >-
+          bun x --bun --no-install turbo run build
+          ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
+          --continue=dependencies-successful --log-order=grouped --summarize
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: turbo-runs-build
+          path: .turbo/runs
+          retention-days: 7
 
   storage-smoke:
     name: Storage smoke (LocalStack)

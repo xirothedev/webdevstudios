@@ -1,29 +1,19 @@
 # Base stage with Bun
-# Digest-pinned oven/bun:1.3.14-alpine (matches packageManager in package.json).
-FROM oven/bun:1.3.14-alpine@sha256:5acc90a93e91ff07bf72aa90a7c9f0fa189765aec90b47bdbf2152d2196383c0 AS base
+# Digest-pinned oven/bun:1.5.0-alpine (matches packageManager in package.json).
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS base
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Dependencies stage - invalidated only by lockfile/workspace manifests
+# Dependencies stage — invalidated only by lockfile/workspace manifests
 FROM base AS deps
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY apps/api/package.json ./apps/api/
 COPY infra/package.json ./infra/
-# Copy Prisma schema and config for postinstall script
-COPY apps/api/prisma.config.ts ./apps/api/
-COPY apps/api/prisma ./apps/api/prisma
-COPY apps/api/tsconfig.json ./apps/api/
 
 ENV CI=true
-# Cache mount: bun's download store persists even when the layer invalidates
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --ignore-scripts --linker isolated
-
-# Prisma stage - client regenerates only when schema or lockfile changes
-FROM deps AS prisma
-WORKDIR /app/apps/api
-RUN bun run prisma:generate
 
 # Builder stage
 FROM base AS builder
@@ -32,15 +22,13 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY . .
-# Fresh client from the prisma stage wins over anything in the build context
-COPY --from=prisma /app/apps/api/src/generated ./apps/api/src/generated
 
-# Build the API
+# Build the API (contract.json and contract.d.ts are committed and copied by nest build)
 WORKDIR /app/apps/api
 RUN bun run build
 WORKDIR /app
 
-# Production runner stage - prod-only install, scripts skipped (client is copied)
+# Production runner stage — prod-only install, scripts skipped; no Prisma CLI needed
 FROM base AS runner
 ENV NODE_ENV=production
 
@@ -53,29 +41,27 @@ COPY apps/api/package.json ./apps/api/
 COPY infra/package.json ./infra/
 
 ENV CI=true
+# --filter . includes the root workspace, which owns the Prisma 8 ORM and dotenv deps.
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile --production --ignore-scripts --linker isolated --filter api
+    bun install --frozen-lockfile --production --ignore-scripts --linker isolated --filter api --filter .
 
+# Prisma 8 contract.json/dist assets are committed and built into dist; src/prisma
+# and migrations stay for CLI maintenance, while the rest of src is dead weight.
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/dist ./apps/api/dist
-# Only the generated Prisma client is loaded from src at runtime; the runtime
-# tsconfig below maps @prisma/client there. Shipping the rest of src is dead weight.
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/src/generated ./apps/api/src/generated
-COPY --from=builder --chown=nestjs:nodejs /app/apps/api/prisma ./apps/api/prisma
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/src/prisma ./apps/api/src/prisma
+COPY --from=builder --chown=nestjs:nodejs /app/apps/api/migrations ./apps/api/migrations
 COPY --from=builder --chown=nestjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nestjs:nodejs /app/apps/api/package.json ./apps/api/package.json
 
 # Runtime tsconfig: aliases must resolve into dist so bun loads ONE copy of each
 # class. Mapping @/* to ./src/* instead makes Nest register a class from dist
-# while services inject the same-named class loaded from src - DI token mismatch.
-# @prisma/client stays pointed at the generated client.
+# while services inject the same-named class loaded from src — DI token mismatch.
 RUN printf '%s\n' \
   '{' \
   '  "compilerOptions": {' \
   '    "baseUrl": ".", ' \
   '    "paths": { ' \
-  '      "@/*": ["./dist/*"], ' \
-  '      "@prisma/client": ["./src/generated/prisma"], ' \
-  '      "@prisma/client/*": ["./src/generated/prisma/*"] ' \
+  '      "@/*": ["./dist/*"] ' \
   '    }' \
   '  }' \
   '}' > apps/api/tsconfig.json

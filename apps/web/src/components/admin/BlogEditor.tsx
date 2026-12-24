@@ -26,7 +26,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
@@ -78,7 +78,6 @@ export function BlogEditor({ postId, onSave, onCancel }: BlogEditorProps) {
     control,
     formState: { errors, isSubmitting },
     reset,
-    watch,
   } = useForm<BlogPostFormData>({
     resolver: zodResolver(blogPostFormSchema),
     defaultValues: {
@@ -93,7 +92,7 @@ export function BlogEditor({ postId, onSave, onCancel }: BlogEditorProps) {
   });
 
   // Watch title for dynamic header
-  const watchedTitle = watch('title');
+  const watchedTitle = useWatch({ control, name: 'title' });
 
   // Reset form when post data is loaded
   useEffect(() => {

@@ -1,24 +1,21 @@
-import { Prisma } from '@prisma/client';
+import type { Models } from '@/prisma/contract.d.js';
 
 export type { ProductWithRelations } from '../product.types';
 
-export const PRODUCT_SELECT = {
-  id: true,
-  slug: true,
-  name: true,
-  description: true,
-  priceCurrent: true,
-  priceOriginal: true,
-  priceDiscount: true,
-  stock: true,
-  hasSizes: true,
-  badge: true,
-  ratingValue: true,
-  ratingCount: true,
-  isPublished: true,
-  createdAt: true,
-  updatedAt: true,
-  sizeStocks: {
-    orderBy: { size: 'asc' as const },
-  },
-} satisfies Prisma.ProductSelect;
+export const PRODUCT_SELECT = [
+  'id',
+  'slug',
+  'name',
+  'description',
+  'priceCurrent',
+  'priceOriginal',
+  'priceDiscount',
+  'stock',
+  'hasSizes',
+  'badge',
+  'ratingValue',
+  'ratingCount',
+  'isPublished',
+  'createdAt',
+  'updatedAt',
+] as const satisfies readonly (keyof Models.public_Product)[];

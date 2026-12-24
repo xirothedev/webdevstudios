@@ -1,11 +1,21 @@
 {
-  "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": [".env", ".env.*local"],
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [".env", ".env.*local", ".oxlintrc.json", ".oxfmtrc.json"],
+  "globalEnv": ["NODE_ENV", "CI"],
+  "cacheMaxAge": "14d",
+  "futureFlags": {
+    "errorsOnlyShowHash": true,
+    "githubActionsRemoteBaseRefFallback": true,
+    "affectedUsingTaskInputs": true,
+    "watchUsingTaskInputs": true,
+    "filterUsingTasks": true,
+    "strictTaskEntrypointSelection": true
+  },
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
-      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**", "*.tsbuildinfo"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
       "env": [
         "NEXT_PUBLIC_*",
         "DATABASE_URL",
@@ -24,7 +34,11 @@
         "PORT"
       ]
     },
-    "lint": {},
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "outputs": []
+    },
     "test": {
       "dependsOn": ["^build"],
       "cache": false
@@ -32,7 +46,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local"],
+      "inputs": ["$TURBO_DEFAULT$"],
       "env": [
         "NEXT_PUBLIC_*",
         "DATABASE_URL",

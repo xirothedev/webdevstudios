@@ -1,4 +1,7 @@
-import { OAuthProvider, Prisma } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type OAuthProvider = typeof prismaDb.nativeEnums.public.OAuthProvider.Value;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '@/prisma/contract.d.js';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@/prisma';
@@ -9,7 +12,7 @@ export type ExternalAccountRow = {
   provider: OAuthProvider;
   providerId: string;
   providerEmail: string | null;
-  user: UserRow;
+  user: UserRow | null;
 };
 
 export type ExternalAccountIdentity = {
@@ -21,14 +24,22 @@ export type ExternalAccountIdentity = {
 export class ExternalAccountRepo {
   constructor(private readonly prisma: PrismaService) {}
 
+  private accounts(tx?: PostgresTransactionContext<Contract>) {
+    return (tx ?? this.prisma).orm.public.ExternalAccount;
+  }
+
+  private users(tx?: PostgresTransactionContext<Contract>) {
+    return (tx ?? this.prisma).orm.public.User;
+  }
+
   async findByProvider(
     identity: ExternalAccountIdentity,
-    tx?: Prisma.TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<ExternalAccountRow | null> {
-    return (tx ?? this.prisma).externalAccount.findUnique({
-      where: { provider_providerId: identity },
-      include: { user: { select: USER_SELECT } },
-    });
+    return this.accounts(tx)
+      .where({ provider: identity.provider, providerId: identity.providerId })
+      .include('user', (u) => u.select(...USER_SELECT))
+      .first();
   }
 
   /**
@@ -45,14 +56,15 @@ export class ExternalAccountRepo {
       name?: string;
       picture?: string;
     },
-    tx?: Prisma.TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<UserRow> {
-    const run = (db: Prisma.TransactionClient): Promise<UserRow> => this.resolve(db, profile);
-    return tx ? run(tx) : this.prisma.$transaction(run);
+    return tx
+      ? this.resolve(tx, profile)
+      : this.prisma.transaction((t) => this.resolve(t, profile));
   }
 
   private async resolve(
-    db: Prisma.TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     profile: {
       provider: OAuthProvider;
       providerId: string;
@@ -63,37 +75,32 @@ export class ExternalAccountRepo {
   ): Promise<UserRow> {
     const { provider, providerId, email, name, picture } = profile;
     const identity = { provider, providerId };
+    const accounts = this.accounts(tx);
+    const users = this.users(tx);
 
-    const existing = await this.findByProvider(identity, db);
+    const existing = await this.findByProvider(identity, tx);
 
     if (existing) {
-      await db.externalAccount.update({
-        where: { provider_providerId: identity },
-        data: { providerEmail: email },
-      });
-      return existing.user;
+      await accounts.where({ provider, providerId }).updateFirst({ providerEmail: email });
+      if (existing.user) return existing.user;
     }
 
-    const linked = await db.user.findUnique({ where: { email }, select: USER_SELECT });
+    const linked = await users
+      .where({ email })
+      .select(...USER_SELECT)
+      .first();
     if (linked) {
-      await db.externalAccount.create({
-        data: { provider, providerId, providerEmail: email, userId: linked.id },
-      });
+      await accounts.create({ provider, providerId, providerEmail: email, userId: linked.id });
       return linked;
     }
 
-    const created = await db.user.create({
-      data: {
-        email,
-        fullName: name,
-        emailVerified: true,
-        ...(picture ? { avatar: picture } : {}),
-      },
-      select: USER_SELECT,
+    const created = await users.select(...USER_SELECT).create({
+      email,
+      fullName: name,
+      emailVerified: true,
+      ...(picture ? { avatar: picture } : {}),
     });
-    await db.externalAccount.create({
-      data: { provider, providerId, providerEmail: email, userId: created.id },
-    });
+    await accounts.create({ provider, providerId, providerEmail: email, userId: created.id });
     return created;
   }
 }

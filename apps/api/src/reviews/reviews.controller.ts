@@ -20,7 +20,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { ProductSlug, UserRole } from '@prisma/client';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
 import {
   Body,
   Controller,
@@ -79,7 +80,7 @@ export class ReviewsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 409, description: 'Conflict - Review already exists' })
   async createReview(
-    @Param('slug', new ParseEnumPipe(ProductSlug))
+    @Param('slug', new ParseEnumPipe(prismaDb.nativeEnums.public.ProductSlug.members))
     slug: ProductSlug,
     @CurrentUser() user: { id: string },
     @Body() dto: CreateReviewDto,
@@ -120,7 +121,7 @@ export class ReviewsController {
   })
   @ApiResponse({ status: 404, description: 'Product not found' })
   async getProductReviews(
-    @Param('slug', new ParseEnumPipe(ProductSlug))
+    @Param('slug', new ParseEnumPipe(prismaDb.nativeEnums.public.ProductSlug.members))
     slug: ProductSlug,
     @Query() queryDto: GetProductReviewsQueryDto,
   ): Promise<ReviewListResponseDto> {
@@ -157,7 +158,7 @@ export class ReviewsController {
 
   @Delete('reviews/:id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Delete review',

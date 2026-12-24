@@ -20,9 +20,9 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-import { execSync } from 'child_process';
-import { join } from 'path';
+import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path, { join } from 'node:path';
 
 /**
  * Gets the last commit date for a specific file
@@ -62,8 +62,6 @@ export function getFileCommitDate(filePath: string): string {
  * Finds the project root by looking for .git folder
  */
 function findProjectRoot(): string {
-  const fs = require('fs');
-  const path = require('path');
   let currentDir = process.cwd();
 
   // Walk up the directory tree to find the repository or workspace root.
@@ -93,8 +91,6 @@ function findProjectRoot(): string {
  */
 function getFileModificationDate(filePath: string): string {
   try {
-    const fs = require('fs');
-    const path = require('path');
     // If path is not absolute, make it relative to cwd
     const fullPath = path.isAbsolute(filePath) ? filePath : path.join(process.cwd(), filePath);
     const stats = fs.statSync(fullPath);

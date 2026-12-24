@@ -1,23 +1,25 @@
-import { Prisma } from '@prisma/client';
+import type { Models } from '@/prisma/contract.d.js';
 
-export const BLOG_POST_SELECT = {
-  id: true,
-  slug: true,
-  title: true,
-  contentKey: true,
-  contentSize: true,
-  excerpt: true,
-  coverImage: true,
-  isPublished: true,
-  publishedAt: true,
-  viewCount: true,
-  metaTitle: true,
-  metaDescription: true,
-  createdAt: true,
-  updatedAt: true,
-  author: { select: { id: true, fullName: true, avatar: true } },
-} satisfies Prisma.BlogPostSelect;
+export const BLOG_POST_SELECT = [
+  'id',
+  'slug',
+  'title',
+  'contentKey',
+  'contentSize',
+  'excerpt',
+  'coverImage',
+  'isPublished',
+  'publishedAt',
+  'viewCount',
+  'metaTitle',
+  'metaDescription',
+  'createdAt',
+  'updatedAt',
+] as const satisfies readonly (keyof Models.public_BlogPost)[];
 
-export type BlogPostRow = Prisma.BlogPostGetPayload<{ select: typeof BLOG_POST_SELECT }>;
+export const BLOG_POST_AUTHOR_SELECT = ['id', 'fullName', 'avatar'] as const;
 
+export type BlogPostRow = Pick<Models.public_BlogPost, (typeof BLOG_POST_SELECT)[number]> & {
+  author: Pick<Models.public_User, (typeof BLOG_POST_AUTHOR_SELECT)[number]>;
+};
 export type BlogPostRowWithContent = BlogPostRow & { content: string };

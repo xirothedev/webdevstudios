@@ -56,6 +56,7 @@ next-env.d.ts
 *.swo
 *~
 
+# build artifacts
 *.exe
 infra/cdk.out
 

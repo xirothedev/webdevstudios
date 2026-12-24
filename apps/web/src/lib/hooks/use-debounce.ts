@@ -49,8 +49,7 @@ export function useDebounce<T>(value: T, delay: number = DEFAULT_DELAY): T {
  * Debounce a callback function - returns a debounced version that only executes
  * after delay milliseconds of no calls
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function useDebouncedCallback<T extends (...args: any[]) => void>(
+export function useDebouncedCallback<T extends (...args: never[]) => void>(
   callback: T,
   delay: number = DEFAULT_DELAY,
 ): T {

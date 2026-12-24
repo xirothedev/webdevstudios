@@ -41,7 +41,7 @@ A PayOS-backed payment attempt for an Order, created as a payment link; a webhoo
 _Avoid_: transaction, charge
 
 **ShippingFee**:
-A delivery cost added to an Order total: a flat fee, waived when the subtotal reaches the free-shipping threshold. One policy, shared by both apps (web, api) — changing it touches both.
+A delivery cost added to an Order total: a flat fee, waived when the subtotal reaches the free-shipping threshold. One policy shared by the web and api apps — changing it touches both.
 _Avoid_: delivery cost, postage
 
 **BlogPost**:
