@@ -1,4 +1,4 @@
-import { DeviceType } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
 import { describe, expect, test } from 'bun:test';
 
 import { UserRepo } from '@/users/repo';
@@ -118,7 +118,7 @@ describe('SessionIssuer.issue', () => {
     const deviceCall = calls.find((c) => c.startsWith('device-create'));
     expect(deviceCall).toBeTruthy();
     const data = JSON.parse(deviceCall!.slice('device-create:'.length));
-    expect(data.deviceType).toBe(DeviceType.MOBILE);
+    expect(data.deviceType).toBe(prismaDb.nativeEnums.public.DeviceType.members.MOBILE);
     expect(data.userId).toBe(baseUser.id);
     expect(data.ipAddress).toBe(issueArgs.ip);
     expect(data.fingerprint).toBe(

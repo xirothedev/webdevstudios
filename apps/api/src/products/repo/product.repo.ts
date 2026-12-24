@@ -1,9 +1,12 @@
-import { ProductSize, ProductSlug } from '@/prisma/enums';
-import type { Product } from '@/prisma/models';
-import type { TransactionClient } from '@/prisma/types';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Contract, Models } from '@/prisma/contract.d.js';
+type Product = Scalars<Models.public_Product>;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { and } from '@prisma/orm-postgres/orm-client';
-import { requireRow } from '@/prisma/errors';
 
 import { PrismaService } from '@/prisma';
 import { decimal, money } from '@/prisma/money';
@@ -33,7 +36,10 @@ export class ProductRepo {
     return this.prisma.orm.public.Product;
   }
 
-  async reserve(tx: TransactionClient | undefined, items: StockItem[]): Promise<void> {
+  async reserve(
+    tx: PostgresTransactionContext<Contract> | undefined,
+    items: StockItem[],
+  ): Promise<void> {
     const client = tx ?? this.prisma;
 
     for (const item of items) {
@@ -61,7 +67,10 @@ export class ProductRepo {
     }
   }
 
-  async release(tx: TransactionClient | undefined, items: StockItem[]): Promise<void> {
+  async release(
+    tx: PostgresTransactionContext<Contract> | undefined,
+    items: StockItem[],
+  ): Promise<void> {
     const client = tx ?? this.prisma;
 
     for (const item of items) {
@@ -103,7 +112,7 @@ export class ProductRepo {
   async updateStock(
     productId: string,
     stock: number,
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<Product | null> {
     return (tx ?? this.prisma).orm.public.Product.where({ id: productId }).updateFirst({ stock });
   }
@@ -112,7 +121,7 @@ export class ProductRepo {
     productId: string,
     size: ProductSize,
     stock: number,
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<void> {
     await (tx ?? this.prisma).orm.public.ProductSizeStock.upsert({
       create: { productId, size, stock },
@@ -124,7 +133,7 @@ export class ProductRepo {
   async deleteSizeStock(
     productId: string,
     size: ProductSize,
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<void> {
     await (tx ?? this.prisma).orm.public.ProductSizeStock.where({ productId, size }).deleteFirst();
   }
@@ -133,7 +142,7 @@ export class ProductRepo {
     productId: string,
     ratingValue: number,
     ratingCount: number,
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<Product | null> {
     return (tx ?? this.prisma).orm.public.Product.where({ id: productId }).updateFirst({
       ratingValue: decimal(ratingValue),
@@ -184,6 +193,8 @@ export class ProductRepo {
       updateData.priceDiscount = null;
     }
 
-    return requireRow(await this.products.where({ id: productId }).updateFirst(updateData));
+    const required1 = await this.products.where({ id: productId }).updateFirst(updateData);
+    if (required1 === null) throw new Error('Record not found');
+    return required1;
   }
 }

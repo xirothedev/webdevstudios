@@ -20,7 +20,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { UserRole } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type UserRole = typeof prismaDb.nativeEnums.public.UserRole.Value;
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
@@ -57,10 +58,10 @@ export class UpdateUserDto {
 
   @ApiPropertyOptional({
     description: 'User role',
-    enum: UserRole,
-    example: UserRole.CUSTOMER,
+    enum: prismaDb.nativeEnums.public.UserRole.members,
+    example: prismaDb.nativeEnums.public.UserRole.members.CUSTOMER,
   })
   @IsOptional()
-  @IsEnum(UserRole)
+  @IsEnum(prismaDb.nativeEnums.public.UserRole.members)
   role?: UserRole;
 }

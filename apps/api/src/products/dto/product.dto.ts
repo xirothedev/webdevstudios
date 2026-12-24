@@ -20,14 +20,16 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { ProductSize, ProductSlug } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ProductSizeStockDto {
   @ApiProperty({
     description: 'Product size',
-    enum: ProductSize,
-    example: ProductSize.M,
+    enum: prismaDb.nativeEnums.public.ProductSize.members,
+    example: prismaDb.nativeEnums.public.ProductSize.members.M,
   })
   size: ProductSize;
 
@@ -47,8 +49,8 @@ export class ProductDto {
 
   @ApiProperty({
     description: 'Product slug',
-    enum: ProductSlug,
-    example: ProductSlug.AO_THUN,
+    enum: prismaDb.nativeEnums.public.ProductSlug.members,
+    example: prismaDb.nativeEnums.public.ProductSlug.members.AO_THUN,
   })
   slug: ProductSlug;
 

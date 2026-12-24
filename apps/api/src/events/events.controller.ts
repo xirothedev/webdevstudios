@@ -20,7 +20,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { EventType, UserRole } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type EventType = typeof prismaDb.nativeEnums.public.EventType.Value;
 import {
   Body,
   Controller,
@@ -112,7 +113,7 @@ export class EventsController {
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create new event',
@@ -130,7 +131,7 @@ export class EventsController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update event',
@@ -150,7 +151,7 @@ export class EventsController {
 
   @Delete(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Delete event',

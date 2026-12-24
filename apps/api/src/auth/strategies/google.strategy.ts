@@ -20,7 +20,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { OAuthProvider } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
@@ -55,7 +55,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         ? `${name.givenName} ${name.familyName}`
         : name?.givenName || name?.familyName || email;
     const user: OAuthProfile = {
-      provider: OAuthProvider.GOOGLE,
+      provider: prismaDb.nativeEnums.public.OAuthProvider.members.GOOGLE,
       providerId: id,
       email,
       name: userName,

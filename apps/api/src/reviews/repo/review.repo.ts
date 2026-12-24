@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@/prisma';
-import { requireRow } from '@/prisma/errors';
 import { REVIEW_SELECT, type ReviewWithRelations } from './review.selects';
 
 @Injectable()
@@ -59,11 +58,11 @@ export class ReviewRepo {
     id: string,
     data: { rating?: number; comment?: string | null },
   ): Promise<ReviewWithRelations> {
-    return requireRow(
-      (await this.withRelations()
-        .where({ id })
-        .updateFirst(data)) as unknown as ReviewWithRelations | null,
-    );
+    const required1 = (await this.withRelations()
+      .where({ id })
+      .updateFirst(data)) as unknown as ReviewWithRelations | null;
+    if (required1 === null) throw new Error('Record not found');
+    return required1;
   }
 
   // ponytail: callers only need the delete to happen; the old row return was never used

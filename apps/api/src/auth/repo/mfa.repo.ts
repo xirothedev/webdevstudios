@@ -1,4 +1,4 @@
-import { MFAMethod } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
 import { Injectable } from '@nestjs/common';
 import * as argon2 from 'argon2';
 
@@ -39,7 +39,11 @@ export class MfaRepo {
 
   async findActiveTotp(userId: string): Promise<TotpMethodRow | null> {
     return this.methods
-      .where({ userId, methodType: MFAMethod.TOTP, isActive: true })
+      .where({
+        userId,
+        methodType: prismaDb.nativeEnums.public.MFAMethod.members.TOTP,
+        isActive: true,
+      })
       .select('id', 'secret', 'isVerified')
       .first();
   }
@@ -47,7 +51,7 @@ export class MfaRepo {
   async provisionTotp(userId: string, secret: string, backupCodeHashes: string[]): Promise<void> {
     await this.methods.create({
       userId,
-      methodType: MFAMethod.TOTP,
+      methodType: prismaDb.nativeEnums.public.MFAMethod.members.TOTP,
       secret,
       isActive: false,
       isVerified: false,

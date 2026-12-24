@@ -20,7 +20,11 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { OrderStatus, PaymentStatus, ProductSize, ProductSlug } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type OrderStatus = typeof prismaDb.nativeEnums.public.OrderStatus.Value;
+type PaymentStatus = typeof prismaDb.nativeEnums.public.PaymentStatus.Value;
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -66,8 +70,8 @@ export class OrderItemDto {
 
   @ApiPropertyOptional({
     description: 'Product size',
-    enum: ProductSize,
-    example: ProductSize.M,
+    enum: prismaDb.nativeEnums.public.ProductSize.members,
+    example: prismaDb.nativeEnums.public.ProductSize.members.M,
     nullable: true,
   })
   size: ProductSize | null;
@@ -192,15 +196,15 @@ export class OrderDto {
 
   @ApiProperty({
     description: 'Order status',
-    enum: OrderStatus,
-    example: OrderStatus.PENDING,
+    enum: prismaDb.nativeEnums.public.OrderStatus.members,
+    example: prismaDb.nativeEnums.public.OrderStatus.members.PENDING,
   })
   status: OrderStatus;
 
   @ApiProperty({
     description: 'Payment status',
-    enum: PaymentStatus,
-    example: PaymentStatus.PENDING,
+    enum: prismaDb.nativeEnums.public.PaymentStatus.members,
+    example: prismaDb.nativeEnums.public.PaymentStatus.members.PENDING,
   })
   paymentStatus: PaymentStatus;
 
@@ -287,17 +291,17 @@ export class CreateOrderDto {
     example: 'AO_THUN',
   })
   @ValidateIf((o) => o.orderType === OrderType.DIRECT_PURCHASE)
-  @IsEnum(ProductSlug)
+  @IsEnum(prismaDb.nativeEnums.public.ProductSlug.members)
   @IsNotEmpty()
   productSlug?: ProductSlug;
 
   @ApiPropertyOptional({
     description: 'Product size (for direct purchase)',
-    enum: ProductSize,
-    example: ProductSize.M,
+    enum: prismaDb.nativeEnums.public.ProductSize.members,
+    example: prismaDb.nativeEnums.public.ProductSize.members.M,
   })
   @IsOptional()
-  @IsEnum(ProductSize)
+  @IsEnum(prismaDb.nativeEnums.public.ProductSize.members)
   size?: ProductSize;
 
   @ApiPropertyOptional({
@@ -330,10 +334,10 @@ export class OrderListResponseDto {
 export class UpdateOrderStatusDto {
   @ApiProperty({
     description: 'Order status',
-    enum: OrderStatus,
-    example: OrderStatus.CONFIRMED,
+    enum: prismaDb.nativeEnums.public.OrderStatus.members,
+    example: prismaDb.nativeEnums.public.OrderStatus.members.CONFIRMED,
   })
-  @IsEnum(OrderStatus)
+  @IsEnum(prismaDb.nativeEnums.public.OrderStatus.members)
   @IsNotEmpty()
   status: OrderStatus;
 }

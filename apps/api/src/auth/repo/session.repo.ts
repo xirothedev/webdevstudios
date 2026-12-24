@@ -1,5 +1,9 @@
-import { SessionStatus } from '@/prisma/enums';
-import type { Device, Session, User } from '@/prisma/models';
+import { db as prismaDb } from '@/prisma/db';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '@/prisma/contract.d.js';
+type Device = Scalars<Models.public_Device>;
+type Session = Scalars<Models.public_Session>;
+type User = Scalars<Models.public_User>;
 import { Injectable } from '@nestjs/common';
 import { and } from '@prisma/orm-postgres/orm-client';
 
@@ -43,7 +47,7 @@ export class SessionRepo {
       ipAddress: data.ipAddress,
       userAgent: data.userAgent,
       expiresAt: data.expiresAt,
-      status: SessionStatus.ACTIVE,
+      status: prismaDb.nativeEnums.public.SessionStatus.members.ACTIVE,
     });
   }
 
@@ -62,7 +66,11 @@ export class SessionRepo {
   async findByUserId(userId: string): Promise<SessionWithDevice[]> {
     return this.sessions
       .where((s) =>
-        and(s.userId.eq(userId), s.status.eq(SessionStatus.ACTIVE), s.expiresAt.gt(new Date())),
+        and(
+          s.userId.eq(userId),
+          s.status.eq(prismaDb.nativeEnums.public.SessionStatus.members.ACTIVE),
+          s.expiresAt.gt(new Date()),
+        ),
       )
       .include('device')
       .orderBy((s) => s.createdAt.desc())
@@ -70,15 +78,19 @@ export class SessionRepo {
   }
 
   async revoke(id: string): Promise<Session | null> {
-    return this.sessions
-      .where({ id })
-      .updateFirst({ status: SessionStatus.REVOKED, revokedAt: new Date() });
+    return this.sessions.where({ id }).updateFirst({
+      status: prismaDb.nativeEnums.public.SessionStatus.members.REVOKED,
+      revokedAt: new Date(),
+    });
   }
 
   async revokeAllByUserId(userId: string): Promise<void> {
     await this.sessions
-      .where({ userId, status: SessionStatus.ACTIVE })
-      .updateAll({ status: SessionStatus.REVOKED, revokedAt: new Date() });
+      .where({ userId, status: prismaDb.nativeEnums.public.SessionStatus.members.ACTIVE })
+      .updateAll({
+        status: prismaDb.nativeEnums.public.SessionStatus.members.REVOKED,
+        revokedAt: new Date(),
+      });
   }
 
   async updateRefreshToken(id: string, refreshToken: string): Promise<Session | null> {
@@ -87,7 +99,12 @@ export class SessionRepo {
 
   async cleanupExpired(): Promise<number> {
     return this.sessions
-      .where((s) => and(s.status.eq(SessionStatus.ACTIVE), s.expiresAt.lt(new Date())))
-      .updateAndCount({ status: SessionStatus.EXPIRED });
+      .where((s) =>
+        and(
+          s.status.eq(prismaDb.nativeEnums.public.SessionStatus.members.ACTIVE),
+          s.expiresAt.lt(new Date()),
+        ),
+      )
+      .updateAndCount({ status: prismaDb.nativeEnums.public.SessionStatus.members.EXPIRED });
   }
 }

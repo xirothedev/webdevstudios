@@ -1,9 +1,9 @@
-import { EventType } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type EventType = typeof prismaDb.nativeEnums.public.EventType.Value;
 import { Injectable } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 
 import { PrismaService } from '@/prisma';
-import { requireRow } from '@/prisma/errors';
 import { EVENT_SELECT, type EventRow } from './event.selects';
 
 @Injectable()
@@ -74,20 +74,20 @@ export class EventRepo {
     },
   ): Promise<EventRow> {
     const { type, ...rest } = data;
-    return requireRow(
-      await this.events
-        .where({ id })
-        .select(...EVENT_SELECT)
-        .updateFirst(type === undefined ? rest : { ...rest, eventType: type }),
-    );
+    const required2 = await this.events
+      .where({ id })
+      .select(...EVENT_SELECT)
+      .updateFirst(type === undefined ? rest : { ...rest, eventType: type });
+    if (required2 === null) throw new Error('Record not found');
+    return required2;
   }
 
   async delete(id: string): Promise<EventRow> {
-    return requireRow(
-      await this.events
-        .where({ id })
-        .select(...EVENT_SELECT)
-        .deleteFirst(),
-    );
+    const required1 = await this.events
+      .where({ id })
+      .select(...EVENT_SELECT)
+      .deleteFirst();
+    if (required1 === null) throw new Error('Record not found');
+    return required1;
   }
 }

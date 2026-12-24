@@ -20,7 +20,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { UserRole } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type UserRole = typeof prismaDb.nativeEnums.public.UserRole.Value;
 import {
   Body,
   Controller,
@@ -157,7 +158,7 @@ export class UsersController {
 
   @Get()
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'List users (Admin only)',
@@ -180,7 +181,7 @@ export class UsersController {
   @ApiQuery({
     name: 'role',
     description: 'Filter by user role',
-    enum: UserRole,
+    enum: prismaDb.nativeEnums.public.UserRole.members,
     required: false,
   })
   @ApiResponse({
@@ -251,7 +252,7 @@ export class UsersController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update user (Admin only)',
@@ -278,7 +279,7 @@ export class UsersController {
 
   @Delete(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(prismaDb.nativeEnums.public.UserRole.members.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Delete user (Admin only)',

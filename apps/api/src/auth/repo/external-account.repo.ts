@@ -1,5 +1,7 @@
-import { OAuthProvider } from '@/prisma/enums';
-import type { TransactionClient } from '@/prisma/types';
+import { db as prismaDb } from '@/prisma/db';
+type OAuthProvider = typeof prismaDb.nativeEnums.public.OAuthProvider.Value;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '@/prisma/contract.d.js';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@/prisma';
@@ -22,17 +24,17 @@ export type ExternalAccountIdentity = {
 export class ExternalAccountRepo {
   constructor(private readonly prisma: PrismaService) {}
 
-  private accounts(tx?: TransactionClient) {
+  private accounts(tx?: PostgresTransactionContext<Contract>) {
     return (tx ?? this.prisma).orm.public.ExternalAccount;
   }
 
-  private users(tx?: TransactionClient) {
+  private users(tx?: PostgresTransactionContext<Contract>) {
     return (tx ?? this.prisma).orm.public.User;
   }
 
   async findByProvider(
     identity: ExternalAccountIdentity,
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<ExternalAccountRow | null> {
     return this.accounts(tx)
       .where({ provider: identity.provider, providerId: identity.providerId })
@@ -54,7 +56,7 @@ export class ExternalAccountRepo {
       name?: string;
       picture?: string;
     },
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<UserRow> {
     return tx
       ? this.resolve(tx, profile)
@@ -62,7 +64,7 @@ export class ExternalAccountRepo {
   }
 
   private async resolve(
-    tx: TransactionClient,
+    tx: PostgresTransactionContext<Contract>,
     profile: {
       provider: OAuthProvider;
       providerId: string;

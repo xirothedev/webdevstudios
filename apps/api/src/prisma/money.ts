@@ -22,8 +22,6 @@
 
 import { BigNumber } from '@prisma/orm-postgres/runtime';
 
-export { BigNumber };
-
 /** PostgreSQL money columns read and write a decimal string with two fraction digits. */
 export function money(value: number | string | BigNumber): string {
   return (value instanceof BigNumber ? value.toNumber() : Number(value)).toFixed(2);

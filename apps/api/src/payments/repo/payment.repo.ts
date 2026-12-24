@@ -1,5 +1,10 @@
-import { OrderStatus, PaymentStatus, PaymentTransactionStatus, ProductSize } from '@/prisma/enums';
-import type { TransactionClient } from '@/prisma/types';
+import { db as prismaDb } from '@/prisma/db';
+type OrderStatus = typeof prismaDb.nativeEnums.public.OrderStatus.Value;
+type PaymentStatus = typeof prismaDb.nativeEnums.public.PaymentStatus.Value;
+type PaymentTransactionStatus = typeof prismaDb.nativeEnums.public.PaymentTransactionStatus.Value;
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '@/prisma/contract.d.js';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@/prisma';
@@ -84,7 +89,7 @@ export class PaymentRepo {
     id: string,
     status: PaymentTransactionStatus,
     payosData?: unknown,
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<PaymentTransactionRow | null> {
     const client = tx ?? this.prisma;
     return client.orm.public.PaymentTransaction.where({ id })

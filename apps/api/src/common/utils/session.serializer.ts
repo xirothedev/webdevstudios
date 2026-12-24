@@ -20,7 +20,9 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import type { User } from '@/prisma/models';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '@/prisma/contract.d.js';
+type User = Scalars<Models.public_User>;
 import { Injectable } from '@nestjs/common';
 import { PassportSerializer } from '@nestjs/passport';
 

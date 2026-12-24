@@ -1,5 +1,7 @@
-import { ProductSize } from '@/prisma/enums';
-import type { TransactionClient } from '@/prisma/types';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '@/prisma/contract.d.js';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@/prisma';
@@ -9,13 +11,16 @@ import type { CartWithItems, CartItemWithProduct } from './cart.selects';
 export class CartRepo {
   constructor(private readonly prisma: PrismaService) {}
 
-  private withItems(tx?: TransactionClient) {
+  private withItems(tx?: PostgresTransactionContext<Contract>) {
     return (tx ?? this.prisma).orm.public.Cart.include('items', (i) =>
       i.include('product', (p) => p.include('sizeStocks')),
     );
   }
 
-  async findOrCreateCart(userId: string, tx?: TransactionClient): Promise<CartWithItems> {
+  async findOrCreateCart(
+    userId: string,
+    tx?: PostgresTransactionContext<Contract>,
+  ): Promise<CartWithItems> {
     const existing = await this.withItems(tx).where({ userId }).first();
     if (existing) return existing as CartWithItems;
     return this.withItems(tx).create({ userId }) as Promise<CartWithItems>;
@@ -30,7 +35,7 @@ export class CartRepo {
     productId: string,
     size: ProductSize | null,
     quantity: number,
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ) {
     const items = (tx ?? this.prisma).orm.public.CartItem;
     const existingItem = await items.where({ cartId, productId, size }).first();
@@ -44,17 +49,21 @@ export class CartRepo {
     return items.create({ cartId, productId, size, quantity });
   }
 
-  async updateItemQuantity(cartItemId: string, quantity: number, tx?: TransactionClient) {
+  async updateItemQuantity(
+    cartItemId: string,
+    quantity: number,
+    tx?: PostgresTransactionContext<Contract>,
+  ) {
     return (tx ?? this.prisma).orm.public.CartItem.where({ id: cartItemId }).updateFirst({
       quantity,
     });
   }
 
-  async removeItem(cartItemId: string, tx?: TransactionClient) {
+  async removeItem(cartItemId: string, tx?: PostgresTransactionContext<Contract>) {
     return (tx ?? this.prisma).orm.public.CartItem.where({ id: cartItemId }).deleteFirst();
   }
 
-  async clearCart(cartId: string, tx?: TransactionClient) {
+  async clearCart(cartId: string, tx?: PostgresTransactionContext<Contract>) {
     return (tx ?? this.prisma).orm.public.CartItem.where({ cartId }).deleteAll();
   }
 

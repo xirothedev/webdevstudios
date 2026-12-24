@@ -1,9 +1,9 @@
-import { UserRole } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type UserRole = typeof prismaDb.nativeEnums.public.UserRole.Value;
 import { Injectable } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 
 import { PrismaService } from '@/prisma';
-import { requireRow } from '@/prisma/errors';
 import { USER_AUTH_SELECT, USER_SELECT, type UserAuthRow, type UserRow } from './user.selects';
 
 export type { UserRow } from './user.selects';
@@ -67,12 +67,12 @@ export class UserRepo {
       role: UserRole;
     }>,
   ): Promise<UserRow> {
-    return requireRow(
-      await this.users
-        .where({ id })
-        .select(...USER_SELECT)
-        .updateFirst(data),
-    );
+    const required1 = await this.users
+      .where({ id })
+      .select(...USER_SELECT)
+      .updateFirst(data);
+    if (required1 === null) throw new Error('Record not found');
+    return required1;
   }
 
   async searchByKeyword(

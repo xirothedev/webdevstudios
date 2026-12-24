@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 
 import { PrismaService } from '@/prisma';
-import { requireRow } from '@/prisma/errors';
 import { BLOG_POST_AUTHOR_SELECT, BLOG_POST_SELECT, type BlogPostRow } from './blog-post.selects';
 
 // Included to-one relations are typed nullable by v8; the FK is NOT NULL in PostgreSQL.
@@ -103,11 +102,15 @@ export class BlogPostRepo {
     metaTitle: string | null;
     metaDescription: string | null;
   }): Promise<BlogPostRow> {
-    return requireRow(asRow(await this.withRelations().create(data)));
+    const required3 = asRow(await this.withRelations().create(data));
+    if (required3 === null) throw new Error('Record not found');
+    return required3;
   }
 
   async update(id: string, data: BlogPostUpdateData): Promise<BlogPostRow> {
-    return requireRow(asRow(await this.withRelations().where({ id }).updateFirst(data)));
+    const required2 = asRow(await this.withRelations().where({ id }).updateFirst(data));
+    if (required2 === null) throw new Error('Record not found');
+    return required2;
   }
 
   async delete(id: string): Promise<void> {
@@ -115,14 +118,14 @@ export class BlogPostRepo {
   }
 
   async incrementViewCount(id: string): Promise<BlogPostRow> {
-    return requireRow(
-      asRow(
-        await this.withRelations()
-          .where({ id })
-          .updateFirst((p, { fns }) => ({
-            viewCount: fns.raw`${p.viewCount} + 1`.returns('pg/int4@1'),
-          })),
-      ),
+    const required1 = asRow(
+      await this.withRelations()
+        .where({ id })
+        .updateFirst((p, { fns }) => ({
+          viewCount: fns.raw`${p.viewCount} + 1`.returns('pg/int4@1'),
+        })),
     );
+    if (required1 === null) throw new Error('Record not found');
+    return required1;
   }
 }

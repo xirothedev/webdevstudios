@@ -20,7 +20,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { UserRole } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type UserRole = typeof prismaDb.nativeEnums.public.UserRole.Value;
 import { SetMetadata } from '@nestjs/common';
 
 export const ROLES_KEY = 'roles';

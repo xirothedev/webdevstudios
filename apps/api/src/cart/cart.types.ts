@@ -20,7 +20,12 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import type { Cart, CartItem, Product, ProductSizeStock } from '@/prisma/models';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '@/prisma/contract.d.js';
+type Cart = Scalars<Models.public_Cart>;
+type CartItem = Scalars<Models.public_CartItem>;
+type Product = Scalars<Models.public_Product>;
+type ProductSizeStock = Scalars<Models.public_ProductSizeStock>;
 
 export type ProductWithStock = Product & {
   sizeStocks: ProductSizeStock[];

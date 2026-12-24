@@ -20,7 +20,11 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import type { Product, Review, User } from '@/prisma/models';
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '@/prisma/contract.d.js';
+type Product = Scalars<Models.public_Product>;
+type Review = Scalars<Models.public_Review>;
+type User = Scalars<Models.public_User>;
 
 export type UserPublic = Pick<User, 'id' | 'fullName' | 'avatar'>;
 

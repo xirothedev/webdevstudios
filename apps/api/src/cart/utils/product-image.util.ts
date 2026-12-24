@@ -20,7 +20,8 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { ProductSlug } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
 
 /**
  * Map product slug to image URL (hardcoded in frontend)

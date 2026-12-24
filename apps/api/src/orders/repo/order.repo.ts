@@ -1,11 +1,15 @@
-import { OrderStatus, PaymentStatus, ProductSize, ProductSlug } from '@/prisma/enums';
-import type { TransactionClient } from '@/prisma/types';
+import { db as prismaDb } from '@/prisma/db';
+type OrderStatus = typeof prismaDb.nativeEnums.public.OrderStatus.Value;
+type PaymentStatus = typeof prismaDb.nativeEnums.public.PaymentStatus.Value;
+type ProductSize = typeof prismaDb.nativeEnums.public.ProductSize.Value;
+type ProductSlug = typeof prismaDb.nativeEnums.public.ProductSlug.Value;
+import type { PostgresTransactionContext } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '@/prisma/contract.d.js';
 import { Injectable } from '@nestjs/common';
 import { subMinutes } from 'date-fns';
 import { and } from '@prisma/orm-postgres/orm-client';
 
 import { PrismaService } from '@/prisma';
-import { requireRow } from '@/prisma/errors';
 import { money } from '@/prisma/money';
 import {
   ORDER_ITEM_SELECT,
@@ -24,22 +28,25 @@ const asRow = (row: unknown): OrderRow | null => row as OrderRow | null;
 export class OrderRepo {
   constructor(private readonly prisma: PrismaService) {}
 
-  private orders(tx?: TransactionClient) {
+  private orders(tx?: PostgresTransactionContext<Contract>) {
     return (tx ?? this.prisma).orm.public.Order;
   }
 
-  private withRelations(tx?: TransactionClient) {
+  private withRelations(tx?: PostgresTransactionContext<Contract>) {
     return this.orders(tx)
       .select(...ORDER_SELECT)
       .include('shippingAddress', (s) => s.select(...ORDER_SHIPPING_ADDRESS_SELECT))
       .include('items', (i) => i.select(...ORDER_ITEM_SELECT).orderBy((x) => x.id.asc()));
   }
 
-  async findById(id: string, tx?: TransactionClient): Promise<OrderRow | null> {
+  async findById(id: string, tx?: PostgresTransactionContext<Contract>): Promise<OrderRow | null> {
     return asRow(await this.withRelations(tx).where({ id }).first());
   }
 
-  async findByCode(code: string, tx?: TransactionClient): Promise<OrderRow | null> {
+  async findByCode(
+    code: string,
+    tx?: PostgresTransactionContext<Contract>,
+  ): Promise<OrderRow | null> {
     return asRow(await this.withRelations(tx).where({ code }).first());
   }
 
@@ -86,7 +93,11 @@ export class OrderRepo {
   async findPendingOrdersByUserId(userId: string): Promise<OrderRow[]> {
     return asRows(
       await this.withRelations()
-        .where({ userId, status: OrderStatus.PENDING, paymentStatus: PaymentStatus.PENDING })
+        .where({
+          userId,
+          status: prismaDb.nativeEnums.public.OrderStatus.members.PENDING,
+          paymentStatus: prismaDb.nativeEnums.public.PaymentStatus.members.PENDING,
+        })
         .orderBy((o) => o.createdAt.desc())
         .all(),
     );
@@ -98,8 +109,8 @@ export class OrderRepo {
       await this.withRelations()
         .where((o) =>
           and(
-            o.status.eq(OrderStatus.PENDING),
-            o.paymentStatus.eq(PaymentStatus.PENDING),
+            o.status.eq(prismaDb.nativeEnums.public.OrderStatus.members.PENDING),
+            o.paymentStatus.eq(prismaDb.nativeEnums.public.PaymentStatus.members.PENDING),
             o.createdAt.lt(fifteenMinutesAgo),
           ),
         )
@@ -107,7 +118,7 @@ export class OrderRepo {
     );
   }
 
-  async generateOrderCode(tx?: TransactionClient): Promise<string> {
+  async generateOrderCode(tx?: PostgresTransactionContext<Contract>): Promise<string> {
     const randomNum = Math.floor(Math.random() * 10000)
       .toString()
       .padStart(4, '0');
@@ -145,7 +156,7 @@ export class OrderRepo {
         quantity: number;
       }>;
     },
-    tx?: TransactionClient,
+    tx?: PostgresTransactionContext<Contract>,
   ): Promise<OrderRow> {
     const client = tx ?? this.prisma;
     const shippingAddressRecord = await client.orm.public.ShippingAddress.create({
@@ -159,63 +170,84 @@ export class OrderRepo {
       postalCode: data.shippingAddress.postalCode,
     });
 
-    return requireRow(
-      asRow(
-        await this.withRelations(tx).create({
-          userId: data.userId,
-          code: data.code,
-          status: data.status,
-          paymentStatus: data.paymentStatus,
-          totalAmount: money(data.totalAmount),
-          shippingFee: money(data.shippingFee),
-          discountValue: money(data.discountValue),
-          shippingAddressId: shippingAddressRecord.id,
-          items: (i) =>
-            i.create(
-              data.items.map((item) => ({
-                productId: item.productId,
-                productSlug: item.productSlug,
-                productName: item.productName,
-                size: item.size,
-                price: money(item.price),
-                quantity: item.quantity,
-              })),
-            ),
-        }),
-      ),
+    const required3 = asRow(
+      await this.withRelations(tx).create({
+        userId: data.userId,
+        code: data.code,
+        status: data.status,
+        paymentStatus: data.paymentStatus,
+        totalAmount: money(data.totalAmount),
+        shippingFee: money(data.shippingFee),
+        discountValue: money(data.discountValue),
+        shippingAddressId: shippingAddressRecord.id,
+        items: (i) =>
+          i.create(
+            data.items.map((item) => ({
+              productId: item.productId,
+              productSlug: item.productSlug,
+              productName: item.productName,
+              size: item.size,
+              price: money(item.price),
+              quantity: item.quantity,
+            })),
+          ),
+      }),
     );
+    if (required3 === null) throw new Error('Record not found');
+    return required3;
   }
 
   async updateStatus(id: string, status: OrderStatus): Promise<OrderRow> {
-    return requireRow(asRow(await this.withRelations().where({ id }).updateFirst({ status })));
+    const required2 = asRow(await this.withRelations().where({ id }).updateFirst({ status }));
+    if (required2 === null) throw new Error('Record not found');
+    return required2;
   }
 
-  async cancelPending(id: string, tx?: TransactionClient): Promise<number> {
+  async cancelPending(id: string, tx?: PostgresTransactionContext<Contract>): Promise<number> {
     return this.orders(tx)
-      .where({ id, status: OrderStatus.PENDING })
-      .updateAndCount({ status: OrderStatus.CANCELLED });
+      .where({ id, status: prismaDb.nativeEnums.public.OrderStatus.members.PENDING })
+      .updateAndCount({ status: prismaDb.nativeEnums.public.OrderStatus.members.CANCELLED });
   }
 
   // Conditional settle claim: PENDING-only, writes final status+paymentStatus in one row write
-  async claimSettled(id: string, paid: boolean, tx?: TransactionClient): Promise<number> {
+  async claimSettled(
+    id: string,
+    paid: boolean,
+    tx?: PostgresTransactionContext<Contract>,
+  ): Promise<number> {
     return this.orders(tx)
-      .where({ id, status: OrderStatus.PENDING })
+      .where({ id, status: prismaDb.nativeEnums.public.OrderStatus.members.PENDING })
       .updateAndCount(
         paid
-          ? { status: OrderStatus.CONFIRMED, paymentStatus: PaymentStatus.PAID }
-          : { status: OrderStatus.CANCELLED, paymentStatus: PaymentStatus.FAILED },
+          ? {
+              status: prismaDb.nativeEnums.public.OrderStatus.members.CONFIRMED,
+              paymentStatus: prismaDb.nativeEnums.public.PaymentStatus.members.PAID,
+            }
+          : {
+              status: prismaDb.nativeEnums.public.OrderStatus.members.CANCELLED,
+              paymentStatus: prismaDb.nativeEnums.public.PaymentStatus.members.FAILED,
+            },
       );
   }
 
-  async expirePending(id: string, tx?: TransactionClient): Promise<number> {
+  async expirePending(id: string, tx?: PostgresTransactionContext<Contract>): Promise<number> {
     return this.orders(tx)
-      .where({ id, status: OrderStatus.PENDING, paymentStatus: PaymentStatus.PENDING })
-      .updateAndCount({ status: OrderStatus.CANCELLED, paymentStatus: PaymentStatus.FAILED });
+      .where({
+        id,
+        status: prismaDb.nativeEnums.public.OrderStatus.members.PENDING,
+        paymentStatus: prismaDb.nativeEnums.public.PaymentStatus.members.PENDING,
+      })
+      .updateAndCount({
+        status: prismaDb.nativeEnums.public.OrderStatus.members.CANCELLED,
+        paymentStatus: prismaDb.nativeEnums.public.PaymentStatus.members.FAILED,
+      });
   }
 
   async updatePaymentStatus(id: string, paymentStatus: PaymentStatus): Promise<OrderRow> {
-    return requireRow(
-      asRow(await this.withRelations().where({ id }).updateFirst({ paymentStatus })),
+    const required1 = asRow(
+      await this.withRelations().where({ id }).updateFirst({ paymentStatus }),
     );
+    if (required1 === null) throw new Error('Record not found');
+    return required1;
   }
 }

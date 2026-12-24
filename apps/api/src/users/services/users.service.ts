@@ -1,4 +1,5 @@
-import { UserRole } from '@/prisma/enums';
+import { db as prismaDb } from '@/prisma/db';
+type UserRole = typeof prismaDb.nativeEnums.public.UserRole.Value;
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 
@@ -123,7 +124,10 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    if (requesterId === userId || requesterRole === UserRole.ADMIN) {
+    if (
+      requesterId === userId ||
+      requesterRole === prismaDb.nativeEnums.public.UserRole.members.ADMIN
+    ) {
       return this.resolveUser(user);
     }
 
@@ -159,7 +163,7 @@ export class UsersService {
     pagination: { page: number; limit: number; total: number; totalPages: number };
   }> {
     // ponytail: privacy branch mirrors old handler — admin sees private rows, others public shape
-    const isAdmin = requesterRole === UserRole.ADMIN;
+    const isAdmin = requesterRole === prismaDb.nativeEnums.public.UserRole.members.ADMIN;
     const { users, total } = await this.userRepo.searchByKeyword(query, page, limit, isAdmin);
     const totalPages = Math.ceil(total / limit);
 
