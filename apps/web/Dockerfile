@@ -1,5 +1,6 @@
 # Base stage with Bun
-FROM oven/bun:1.5.0-alpine AS base
+# Digest-pinned oven/bun:1.5.0-alpine (matches packageManager in package.json).
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS base
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
@@ -9,11 +10,8 @@ COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY apps/api/package.json ./apps/api/
 COPY infra/package.json ./infra/
-# Copy Prisma schema and config for the API workspace postinstall script
-COPY apps/api/prisma.config.ts ./apps/api/
-COPY apps/api/prisma ./apps/api/prisma
-COPY apps/api/tsconfig.json ./apps/api/
-RUN bun install --frozen-lockfile --ignore-scripts --linker isolated
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --ignore-scripts --linker isolated
 
 # Builder stage
 FROM base AS builder
@@ -49,5 +47,8 @@ EXPOSE 3000
 
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD bun -e 'fetch("http://127.0.0.1:" + (process.env.PORT || 3000) + "/").then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))'
 
 CMD ["bun", "apps/web/server.js"]

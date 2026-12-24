@@ -23,7 +23,7 @@
 export const FREE_SHIPPING_THRESHOLD = 500000;
 export const SHIPPING_FEE = 30000;
 
-// ponytail: mirrors backend fee rules (NestJS orders.service, Go orders service, Elysia lib/orders) — keep in sync
+// ponytail: mirrors backend fee rules (NestJS orders.service) — keep in sync
 export function shippingFee(subtotal: number): number {
   return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
 }

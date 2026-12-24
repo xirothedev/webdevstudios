@@ -23,7 +23,7 @@ import { availableStock, ProductRepo, type StockItem } from '@/products/repo';
 import { CreateOrderDto, OrderDto, OrderListResponseDto } from '../dto';
 import { OrderRepo, OrderRow } from '../repo';
 
-// ponytail: mirrors apps/web/src/lib/shipping.ts and the Go/Elysia APIs — keep in sync
+// ponytail: mirrors apps/web/src/lib/shipping.ts — keep in sync
 const FREE_SHIPPING_THRESHOLD = 500_000;
 const SHIPPING_FEE = 30_000;
 

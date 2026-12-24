@@ -20,10 +20,6 @@ Response về lại user, ttl 0 (không cache trang động)
 
 ## Console
 
-1. CloudFront → 3 distributions (web, api, vue). Behavior của api: forwarded headers all, cookie all, ttl 0.
+1. CloudFront → 2 distributions (web, api). Behavior của api: forwarded headers all, cookie all, ttl 0.
 2. WAF & Shield → Web ACL → rule nào đang count/block? xem sample.
 3. Route 53 → record `webdevstudio...` type A alias CloudFront — so với `dig +short webdevstudio.resonance.io.vn` (phải ra Dxxxxx.cloudfront.net).
-
-## Tự kiểm tra
-
-Web-vue deploy thế nào mà không có container nào? (CI build dist → cdk synth thành S3 asset → BucketDeployment upload + invalidation `/`*.)
