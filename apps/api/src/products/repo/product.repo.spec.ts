@@ -85,8 +85,8 @@ describe('availableStock', () => {
     hasSizes: true,
     stock: 10,
     sizeStocks: [
-      { id: 'ss-1', productId: 'p1', size: 'M' as const, stock: 3 },
-      { id: 'ss-2', productId: 'p1', size: 'L' as const, stock: 0 },
+      { id: 'ss-1' as never, productId: 'p1' as never, size: 'M' as const, stock: 3 },
+      { id: 'ss-2' as never, productId: 'p1' as never, size: 'L' as const, stock: 0 },
     ],
   };
 

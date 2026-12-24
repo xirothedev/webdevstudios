@@ -80,7 +80,7 @@ describe('ExternalAccountRepo.findOrLinkOrCreate', () => {
 
     const user = await repo.findOrLinkOrCreate(profile);
 
-    expect(user.id).toBe('user-existing');
+    expect(String(user.id)).toBe('user-existing');
     expect(
       calls.some((c) => c.startsWith('link-account') && c.includes('"userId":"user-existing"')),
     ).toBe(true);
@@ -117,7 +117,7 @@ describe('ExternalAccountRepo.findOrLinkOrCreate', () => {
 
     const user = await repo.findOrLinkOrCreate(profile);
 
-    expect(user.id).toBe('user-1');
+    expect(String(user.id)).toBe('user-1');
     expect(calls.some((c) => c.includes('"providerEmail":"oauth@example.com"'))).toBe(true);
     expect(calls.some((c) => c.startsWith('create-user'))).toBe(false);
     expect(calls.some((c) => c.startsWith('link-account'))).toBe(false);
@@ -128,7 +128,7 @@ describe('ExternalAccountRepo.findOrLinkOrCreate', () => {
 
     const user = await repo.findOrLinkOrCreate(profile);
 
-    expect(user.id).toBe('user-new');
+    expect(String(user.id)).toBe('user-new');
     expect(calls.some((c) => c.includes('"emailVerified":true'))).toBe(true);
     expect(calls.some((c) => c.startsWith('create-user') && c.includes(profile.picture))).toBe(
       true,

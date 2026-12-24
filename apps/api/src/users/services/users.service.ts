@@ -130,7 +130,7 @@ export class UsersService {
     return {
       id: user.id,
       fullName: user.fullName,
-      avatar: this.storageService.resolveMediaUrl(user.avatar),
+      avatar: this.storageService.resolveMediaUrl(user.avatar) as never,
     };
   }
 
@@ -168,7 +168,7 @@ export class UsersService {
         users: users.map((user) => ({
           id: user.id,
           fullName: user.fullName,
-          avatar: this.storageService.resolveMediaUrl(user.avatar),
+          avatar: this.storageService.resolveMediaUrl(user.avatar) as never,
         })),
         pagination: { page, limit, total, totalPages },
       };

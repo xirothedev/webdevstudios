@@ -16,6 +16,7 @@
     "bun.lock",
     ".agents/skills/**",
     "apps/api/src/prisma/contract.json",
-    "apps/api/src/prisma/contract.d.ts"
+    "apps/api/src/prisma/contract.d.ts",
+    "apps/api/migrations/**"
   ]
 }

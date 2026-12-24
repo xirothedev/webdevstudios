@@ -174,7 +174,7 @@ describe('UsersService.updateAvatar', () => {
 
     const result = await service.updateAvatar('user-1', file);
 
-    expect(result.avatar).toBe('https://example.com/new.webp');
+    expect(String(result.avatar)).toBe('https://example.com/new.webp');
   });
 });
 
@@ -219,7 +219,7 @@ describe('UsersService.deleteUser', () => {
 describe('UsersService reads & admin listings', () => {
   test('getOwnProfile returns the user or throws NotFound', async () => {
     const ok = makeService();
-    expect((await ok.getOwnProfile('user-1')).id).toBe('user-1');
+    expect(String((await ok.getOwnProfile('user-1')).id)).toBe('user-1');
 
     const missing = makeService({ findById: async () => null });
     await expect(missing.getOwnProfile('ghost')).rejects.toThrow(NotFoundException);

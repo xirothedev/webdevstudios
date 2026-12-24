@@ -100,7 +100,7 @@ describe('SessionIssuer.issue', () => {
     expect(result.refreshToken).toBe('refresh-token');
     // one randomUUID shared by jti claim, repo row, and the returned session
     expect(accessTokenSessionId).toBe(createdWithId);
-    expect(result.session.id).toBe(createdWithId!);
+    expect(String(result.session.id)).toBe(createdWithId!);
     expect(createdData).toMatchObject({
       userId: baseUser.id,
       token: 'access-token',

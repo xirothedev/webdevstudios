@@ -8,15 +8,15 @@ capabilities {
 
 namespace public {
   model User {
-    id               String                                 @id(map: "users_pkey") @onCreate(uuid())
+    id String(storage: varchar, length: 36)                                 @id(map: "users_pkey") @onCreate(uuid())
     email            String(storage: varchar, length: 255)
-    password         String?
+    password String(storage: varchar, length: 255)?
     fullName         String(storage: varchar, length: 100)?
     phone            String(storage: varchar, length: 15)?
-    avatar           String?
+    avatar String(storage: varchar, length: 2048)?
     role             pg.enum(UserRole)                      @default("CUSTOMER")
     mfaEnabled       Boolean                                @default(false)
-    mfaSecret        String?
+    mfaSecret String(storage: varchar, length: 255)?
     emailVerified    Boolean                                @default(false)
     phoneVerified    Boolean                                @default(false)
     createdAt        DateTime(storage: timestamp)           @default(now())
@@ -34,15 +34,16 @@ namespace public {
     sessions         Session[]
 
     @@index([email], map: "users_email_key", unique: true)
+    @@check(expression: sql`"email" <> ''`, name: "users_email_not_empty")
     @@map("users")
   }
 
   model Address {
-    id        String                                @id(map: "addresses_pkey") @onCreate(cuid(2))
-    userId    String
+    id String(storage: varchar, length: 36)                                @id(map: "addresses_pkey") @onCreate(cuid(2))
+    userId String(storage: varchar, length: 36)
     recipient String(storage: varchar, length: 100)
     phone     String(storage: varchar, length: 15)
-    street    String
+    street String(storage: varchar, length: 255)
     city      String(storage: varchar, length: 50)
     district  String(storage: varchar, length: 50)
     ward      String(storage: varchar, length: 50)
@@ -54,14 +55,14 @@ namespace public {
   }
 
   model BlogPost {
-    id                 String                                 @id(map: "blog_posts_pkey") @onCreate(cuid(2))
-    slug               String
+    id String(storage: varchar, length: 36)                                 @id(map: "blog_posts_pkey") @onCreate(cuid(2))
+    slug String(storage: varchar, length: 255)
     title              String(storage: varchar, length: 255)
-    contentKey         String
+    contentKey String(storage: varchar, length: 255)
     contentSize        Int?
     excerpt            String(storage: varchar, length: 500)?
-    coverImage         String?
-    authorId           String
+    coverImage String(storage: varchar, length: 2048)?
+    authorId String(storage: varchar, length: 36)
     isPublished        Boolean                                @default(false)
     publishedAt        DateTime(storage: timestamp)?
     viewCount          Int                                    @default(0)
@@ -79,15 +80,19 @@ namespace public {
     @@index([slug], map: "blog_posts_slug_idx")
     @@index([slug], map: "blog_posts_slug_key", unique: true)
     @@index([title], map: "blog_posts_title_idx")
+    @@check(expression: sql`"viewCount" >= 0`, name: "blog_posts_view_count_nonneg")
+    @@check(expression: sql`"contentSize" IS NULL OR "contentSize" >= 0`, name: "blog_posts_content_size_nonneg")
+    @@check(expression: sql`"slug" <> ''`, name: "blog_posts_slug_not_empty")
+    @@check(expression: sql`"title" <> ''`, name: "blog_posts_title_not_empty")
     @@map("blog_posts")
   }
 
   model BlogComment {
-    id           String                       @id(map: "blog_comments_pkey") @onCreate(cuid(2))
-    content      String
-    postId       String
-    authorId     String
-    parentId     String?
+    id String(storage: varchar, length: 36)                       @id(map: "blog_comments_pkey") @onCreate(cuid(2))
+    content String(storage: varchar, length: 5000)
+    postId String(storage: varchar, length: 36)
+    authorId String(storage: varchar, length: 36)
+    parentId String(storage: varchar, length: 36)?
     isApproved   Boolean                      @default(false)
     createdAt    DateTime(storage: timestamp) @default(now())
     updatedAt    DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
@@ -102,7 +107,7 @@ namespace public {
   }
 
   model BlogTag {
-    id                 String                               @id(map: "blog_tags_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                               @id(map: "blog_tags_pkey") @onCreate(cuid(2))
     name               String(storage: varchar, length: 50)
     slug               String(storage: varchar, length: 50)
     blogPostToBlogTags BlogPostToBlogTag[]
@@ -113,8 +118,8 @@ namespace public {
   }
 
   model BlogPostToBlogTag {
-    a         String    @map("A")
-    b         String    @map("B")
+    a String(storage: varchar, length: 36)    @map("A")
+    b String(storage: varchar, length: 36)    @map("B")
     blogPosts BlogPost @relation(fields: [a], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "_BlogPostToBlogTag_A_fkey", index: "_BlogPostToBlogTag_AB_pkey")
     blogTags  BlogTag  @relation(fields: [b], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "_BlogPostToBlogTag_B_fkey")
 
@@ -124,8 +129,8 @@ namespace public {
   }
 
   model Cart {
-    id        String                       @id(map: "carts_pkey") @onCreate(cuid(2))
-    userId    String
+    id String(storage: varchar, length: 36)                       @id(map: "carts_pkey") @onCreate(cuid(2))
+    userId String(storage: varchar, length: 36)
     updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
     items CartItem[]
     user      User                        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "carts_userId_fkey")
@@ -135,9 +140,9 @@ namespace public {
   }
 
   model Product {
-    id                String                                @id(map: "products_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                                @id(map: "products_pkey") @onCreate(cuid(2))
     name              String(storage: varchar, length: 255)
-    description       String
+    description String(storage: varchar, length: 4000)
     isPublished       Boolean                               @default(true)
     createdAt         DateTime(storage: timestamp)          @default(now())
     updatedAt         DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
@@ -157,31 +162,39 @@ namespace public {
 
     @@index([slug], map: "products_slug_idx")
     @@index([slug], map: "products_slug_key", unique: true)
+    @@check(expression: sql`"stock" >= 0`, name: "products_stock_nonneg")
+    @@check(expression: sql`"ratingValue" >= 0 AND "ratingValue" <= 5`, name: "products_rating_range")
+    @@check(expression: sql`"ratingCount" >= 0`, name: "products_rating_count_nonneg")
+    @@check(expression: sql`"priceCurrent" >= 0::money`, name: "products_price_nonneg")
+    @@check(expression: sql`"priceOriginal" IS NULL OR "priceOriginal" >= 0::money`, name: "products_price_original_nonneg")
+    @@check(expression: sql`"priceDiscount" IS NULL OR "priceDiscount" >= 0::money`, name: "products_price_discount_nonneg")
+    @@check(expression: sql`"name" <> ''`, name: "products_name_not_empty")
     @@map("products")
   }
 
   model CartItem {
-    id        String                @id(map: "cart_items_pkey") @onCreate(cuid(2))
-    cartId    String
+    id String(storage: varchar, length: 36)                @id(map: "cart_items_pkey") @onCreate(cuid(2))
+    cartId String(storage: varchar, length: 36)
     quantity  Int                   @default(1)
-    productId String
+    productId String(storage: varchar, length: 36)
     size      pg.enum(ProductSize)?
     cart      Cart                 @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "cart_items_cartId_fkey")
     product   Product              @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "cart_items_productId_fkey", index: false)
 
     @@index([cartId], map: "cart_items_cartId_idx")
     @@index([cartId, productId, size], map: "cart_items_cartId_productId_size_key", unique: true)
+    @@check(expression: sql`"quantity" > 0`, name: "cart_items_qty_positive")
     @@map("cart_items")
   }
 
   model Device {
-    id          String                                 @id(map: "devices_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                                 @id(map: "devices_pkey") @onCreate(cuid(2))
     name        String(storage: varchar, length: 255)?
     deviceType  pg.enum(DeviceType)                    @default("UNKNOWN") @map("type")
-    userAgent   String?
+    userAgent String(storage: varchar, length: 1024)?
     ipAddress   String(storage: varchar, length: 45)?
     fingerprint String(storage: varchar, length: 255)?
-    userId      String
+    userId String(storage: varchar, length: 36)
     isTrusted   Boolean                                @default(false)
     lastSeenAt  DateTime(storage: timestamp)           @default(now())
     createdAt   DateTime(storage: timestamp)           @default(now())
@@ -194,35 +207,37 @@ namespace public {
   }
 
   model Event {
-    id          String                                 @id(map: "events_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                                 @id(map: "events_pkey") @onCreate(cuid(2))
     title       String(storage: varchar, length: 255)
-    description String?
+    description String(storage: varchar, length: 4000)?
     startDate   DateTime(precision: 6)
     endDate     DateTime(precision: 6)
     location    String(storage: varchar, length: 255)?
     eventType   pg.enum(EventType)                     @map("type")
     organizer   String(storage: varchar, length: 100)?
     attendees   Int?
-    surveyLink  String?
-    createdBy   String?
+    surveyLink String(storage: varchar, length: 2048)?
+    createdBy String(storage: varchar, length: 36)?
     createdAt   DateTime(storage: timestamp)           @default(now())
     updatedAt   DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
 
     @@index([endDate], map: "events_endDate_idx")
     @@index([startDate], map: "events_startDate_idx")
     @@index([eventType], map: "events_type_idx")
+    @@check(expression: sql`"endDate" > "startDate"`, name: "events_date_order")
+    @@check(expression: sql`"title" <> ''`, name: "events_title_not_empty")
     @@map("events")
   }
 
   model ExternalAccount {
-    id            String                                 @id(map: "external_accounts_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                                 @id(map: "external_accounts_pkey") @onCreate(cuid(2))
     provider      pg.enum(OAuthProvider)
     providerId    String(storage: varchar, length: 255)
     providerEmail String(storage: varchar, length: 255)?
-    accessToken   String?
-    refreshToken  String?
+    accessToken String(storage: varchar, length: 4096)?
+    refreshToken String(storage: varchar, length: 4096)?
     expiresAt     DateTime(storage: timestamp)?
-    userId        String
+    userId String(storage: varchar, length: 36)
     createdAt     DateTime(storage: timestamp)           @default(now())
     updatedAt     DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
     user          User                                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "external_accounts_userId_fkey")
@@ -235,11 +250,11 @@ namespace public {
   }
 
   model MfaBackupCode {
-    id        String                               @id(map: "mfa_backup_codes_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                               @id(map: "mfa_backup_codes_pkey") @onCreate(cuid(2))
     code      String(storage: varchar, length: 20)
     isUsed    Boolean                              @default(false)
     usedAt    DateTime(storage: timestamp)?
-    userId    String
+    userId String(storage: varchar, length: 36)
     createdAt DateTime(storage: timestamp)         @default(now())
     user      User                                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "mfa_backup_codes_userId_fkey")
 
@@ -248,13 +263,13 @@ namespace public {
   }
 
   model MfaMethod {
-    id         String                                @id(map: "mfa_methods_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                                @id(map: "mfa_methods_pkey") @onCreate(cuid(2))
     methodType pg.enum(MFAMethod)
-    secret     String?
+    secret String(storage: varchar, length: 255)?
     phone      String(storage: varchar, length: 15)?
     isActive   Boolean                               @default(true)
     isVerified Boolean                               @default(false)
-    userId     String
+    userId String(storage: varchar, length: 36)
     createdAt  DateTime(storage: timestamp)          @default(now())
     updatedAt  DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
     lastUsedAt DateTime(storage: timestamp)?
@@ -265,7 +280,7 @@ namespace public {
   }
 
   model ShippingAddress {
-    id           String                                 @id(map: "shipping_addresses_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                                 @id(map: "shipping_addresses_pkey") @onCreate(cuid(2))
     fullName     String(storage: varchar, length: 255)
     phone        String(storage: varchar, length: 20)
     addressLine1 String(storage: varchar, length: 255)
@@ -282,9 +297,9 @@ namespace public {
   }
 
   model Order {
-    id                  String                       @id(map: "orders_pkey") @onCreate(cuid(2))
-    code                String
-    userId              String
+    id String(storage: varchar, length: 36)                       @id(map: "orders_pkey") @onCreate(cuid(2))
+    code String(storage: varchar, length: 64)
+    userId String(storage: varchar, length: 36)
     status              pg.enum(OrderStatus)         @default("PENDING")
     paymentStatus       pg.enum(PaymentStatus)       @default("PENDING")
     createdAt           DateTime(storage: timestamp) @default(now())
@@ -292,7 +307,7 @@ namespace public {
     totalAmount         Money
     shippingFee         Money                        @default(0)
     discountValue       Money                        @default(0)
-    shippingAddressId   String
+    shippingAddressId String(storage: varchar, length: 36)
     items          OrderItem[]
     paymentTransactions PaymentTransaction?
     shippingAddress     ShippingAddress            @relation(fields: [shippingAddressId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "orders_shippingAddressId_fkey")
@@ -300,15 +315,19 @@ namespace public {
 
     @@index([code], map: "orders_code_key", unique: true)
     @@index([shippingAddressId], map: "orders_shippingAddressId_key", unique: true)
+    @@check(expression: sql`"totalAmount" >= 0::money`, name: "orders_total_nonneg")
+    @@check(expression: sql`"shippingFee" >= 0::money`, name: "orders_shipping_fee_nonneg")
+    @@check(expression: sql`"discountValue" >= 0::money`, name: "orders_discount_nonneg")
+    @@check(expression: sql`"code" <> ''`, name: "orders_code_not_empty")
     @@map("orders")
   }
 
   model OrderItem {
-    id          String                                @id(map: "order_items_pkey") @onCreate(cuid(2))
-    orderId     String
+    id String(storage: varchar, length: 36)                                @id(map: "order_items_pkey") @onCreate(cuid(2))
+    orderId String(storage: varchar, length: 36)
     productName String(storage: varchar, length: 255)
     quantity    Int
-    productId   String?
+    productId String(storage: varchar, length: 36)?
     productSlug pg.enum(ProductSlug)
     size        pg.enum(ProductSize)?
     price       Money
@@ -316,16 +335,19 @@ namespace public {
     product     Product?                             @relation(fields: [productId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "order_items_productId_fkey", index: false)
 
     @@index([orderId], map: "order_items_orderId_idx")
+    @@check(expression: sql`"quantity" > 0`, name: "order_items_qty_positive")
+    @@check(expression: sql`"price" >= 0::money`, name: "order_items_price_nonneg")
+    @@check(expression: sql`"productName" <> ''`, name: "order_items_name_not_empty")
     @@map("order_items")
   }
 
   model PaymentTransaction {
-    id              String                            @id(map: "payment_transactions_pkey") @onCreate(cuid(2))
-    orderId         String
-    transactionCode String
+    id String(storage: varchar, length: 36)                            @id(map: "payment_transactions_pkey") @onCreate(cuid(2))
+    orderId String(storage: varchar, length: 36)
+    transactionCode String(storage: varchar, length: 64)
     amount          Money
     status          pg.enum(PaymentTransactionStatus) @default("PENDING")
-    paymentUrl      String?
+    paymentUrl String(storage: varchar, length: 2048)?
     payosData       Json(storage: jsonb)?
     createdAt       DateTime(storage: timestamp)      @default(now())
     updatedAt       DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
@@ -333,27 +355,31 @@ namespace public {
 
     @@index([orderId], map: "payment_transactions_orderId_key", unique: true)
     @@index([transactionCode], map: "payment_transactions_transactionCode_key", unique: true)
+    @@check(expression: sql`"amount" >= 0::money`, name: "payment_tx_amount_nonneg")
+    @@check(expression: sql`"transactionCode" <> ''`, name: "payment_tx_code_not_empty")
+    @@check(expression: sql`"payosData" IS NULL OR jsonb_typeof("payosData") = 'object'`, name: "payment_tx_payos_object")
     @@map("payment_transactions")
   }
 
   model ProductSizeStock {
-    id        String               @id(map: "product_size_stocks_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)               @id(map: "product_size_stocks_pkey") @onCreate(cuid(2))
     size      pg.enum(ProductSize)
     stock     Int                  @default(0)
-    productId String
+    productId String(storage: varchar, length: 36)
     product   Product             @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "product_size_stocks_productId_fkey")
 
     @@index([productId], map: "product_size_stocks_productId_idx")
     @@index([productId, size], map: "product_size_stocks_productId_size_key", unique: true)
+    @@check(expression: sql`"stock" >= 0`, name: "product_size_stocks_stock_nonneg")
     @@map("product_size_stocks")
   }
 
   model Review {
-    id        String                       @id(map: "reviews_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                       @id(map: "reviews_pkey") @onCreate(cuid(2))
     rating    Int                          @default(5)
-    comment   String?
-    userId    String
-    productId String
+    comment String(storage: varchar, length: 5000)?
+    userId String(storage: varchar, length: 36)
+    productId String(storage: varchar, length: 36)
     createdAt DateTime(storage: timestamp) @default(now())
     updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
     product   Product                     @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "reviews_productId_fkey")
@@ -361,19 +387,20 @@ namespace public {
 
     @@index([productId], map: "reviews_productId_idx")
     @@index([userId], map: "reviews_userId_idx")
+    @@check(expression: sql`"rating" >= 1 AND "rating" <= 5`, name: "reviews_rating_range")
     @@map("reviews")
   }
 
   model SecurityLog {
-    id        String                       @id(map: "security_logs_pkey") @onCreate(cuid(2))
-    logType   String                       @map("type")
-    severity  String
-    message   String
-    userId    String?
-    ipAddress String?
-    userAgent String?
-    path      String?
-    method    String?
+    id String(storage: varchar, length: 36)                       @id(map: "security_logs_pkey") @onCreate(cuid(2))
+    logType String(storage: varchar, length: 64)                       @map("type")
+    severity String(storage: varchar, length: 20)
+    message String(storage: varchar, length: 4000)
+    userId String(storage: varchar, length: 36)?
+    ipAddress String(storage: varchar, length: 45)?
+    userAgent String(storage: varchar, length: 1024)?
+    path String(storage: varchar, length: 2048)?
+    method String(storage: varchar, length: 10)?
     metadata  Json(storage: jsonb)?
     timestamp DateTime(storage: timestamp) @default(now())
 
@@ -382,17 +409,20 @@ namespace public {
     @@index([timestamp], map: "security_logs_timestamp_idx")
     @@index([logType], map: "security_logs_type_idx")
     @@index([userId], map: "security_logs_userId_idx")
+    @@check(expression: sql`"severity" IN ('low','medium','high','critical')`, name: "security_logs_severity_enum")
+    @@check(expression: sql`"method" IS NULL OR "method" IN ('GET','POST','PUT','PATCH','DELETE','OPTIONS','HEAD')`, name: "security_logs_method_enum")
+    @@check(expression: sql`"metadata" IS NULL OR jsonb_typeof("metadata") = 'object'`, name: "security_logs_metadata_object")
     @@map("security_logs")
   }
 
   model Session {
-    id           String                                @id(map: "sessions_pkey") @onCreate(cuid(2))
-    token        String
-    refreshToken String?
-    userId       String
-    deviceId     String?
+    id String(storage: varchar, length: 36)                                @id(map: "sessions_pkey") @onCreate(cuid(2))
+    token String(storage: varchar, length: 4096)
+    refreshToken String(storage: varchar, length: 4096)?
+    userId String(storage: varchar, length: 36)
+    deviceId String(storage: varchar, length: 36)?
     ipAddress    String(storage: varchar, length: 45)?
-    userAgent    String?
+    userAgent String(storage: varchar, length: 1024)?
     status       pg.enum(SessionStatus)                @default("ACTIVE")
     expiresAt    DateTime(storage: timestamp)
     revokedAt    DateTime(storage: timestamp)?
@@ -408,11 +438,13 @@ namespace public {
     @@index([token], map: "sessions_token_idx")
     @@index([token], map: "sessions_token_key", unique: true)
     @@index([userId], map: "sessions_userId_idx")
+    @@check(expression: sql`"expiresAt" > "createdAt"`, name: "sessions_expiry_after_created")
+    @@check(expression: sql`"token" <> ''`, name: "sessions_token_not_empty")
     @@map("sessions")
   }
 
   model Voucher {
-    id          String                               @id(map: "vouchers_pkey") @onCreate(cuid(2))
+    id String(storage: varchar, length: 36)                               @id(map: "vouchers_pkey") @onCreate(cuid(2))
     code        String(storage: varchar, length: 20)
     voucherType pg.enum(DiscountType)                @map("type")
     usageLimit  Int                                  @default(100)
@@ -425,6 +457,10 @@ namespace public {
     maxDiscount Money?
 
     @@index([code], map: "vouchers_code_key", unique: true)
+    @@check(expression: sql`"usageLimit" > 0`, name: "vouchers_usage_limit_positive")
+    @@check(expression: sql`"usedCount" >= 0 AND "usedCount" <= "usageLimit"`, name: "vouchers_used_count_range")
+    @@check(expression: sql`"endDate" > "startDate"`, name: "vouchers_date_order")
+    @@check(expression: sql`"value" >= 0::money`, name: "vouchers_value_nonneg")
     @@map("vouchers")
   }
 
