@@ -1,5 +1,3 @@
 import { definePrismaConfig } from 'prisma/config';
 
-export default definePrismaConfig({
-  skills: { agents: ['agents'], check: true },
-});
+export default definePrismaConfig({});
