@@ -1,0 +1,515 @@
+// use prisma-8
+// Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+namespace public {
+  model User {
+    id               String                                 @id(map: "users_pkey") @onCreate(uuid())
+    email            String(storage: varchar, length: 255)
+    password         String?
+    fullName         String(storage: varchar, length: 100)?
+    phone            String(storage: varchar, length: 15)?
+    avatar           String?
+    role             pg.enum(UserRole)                      @default("CUSTOMER")
+    mfaEnabled       Boolean                                @default(false)
+    mfaSecret        String?
+    emailVerified    Boolean                                @default(false)
+    phoneVerified    Boolean                                @default(false)
+    createdAt        DateTime(storage: timestamp)           @default(now())
+    updatedAt        DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    addresses        Address[]
+    blogComments     BlogComment[]
+    blogPosts        BlogPost[]
+    carts            Cart?
+    devices          Device[]
+    externalAccounts ExternalAccount[]
+    mfaBackupCodes   MfaBackupCode[]
+    mfaMethods       MfaMethod[]
+    orders           Order[]
+    reviews          Review[]
+    sessions         Session[]
+
+    @@index([email], map: "users_email_key", unique: true)
+    @@map("users")
+  }
+
+  model Address {
+    id        String                                @id(map: "addresses_pkey") @onCreate(cuid(2))
+    userId    String
+    recipient String(storage: varchar, length: 100)
+    phone     String(storage: varchar, length: 15)
+    street    String
+    city      String(storage: varchar, length: 50)
+    district  String(storage: varchar, length: 50)
+    ward      String(storage: varchar, length: 50)
+    isDefault Boolean                               @default(false)
+    user      User                                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "addresses_userId_fkey")
+
+    @@index([userId], map: "addresses_userId_idx")
+    @@map("addresses")
+  }
+
+  model BlogPost {
+    id                 String                                 @id(map: "blog_posts_pkey") @onCreate(cuid(2))
+    slug               String
+    title              String(storage: varchar, length: 255)
+    contentKey         String
+    contentSize        Int?
+    excerpt            String(storage: varchar, length: 500)?
+    coverImage         String?
+    authorId           String
+    isPublished        Boolean                                @default(false)
+    publishedAt        DateTime(storage: timestamp)?
+    viewCount          Int                                    @default(0)
+    metaTitle          String(storage: varchar, length: 255)?
+    metaDescription    String(storage: varchar, length: 500)?
+    createdAt          DateTime(storage: timestamp)           @default(now())
+    updatedAt          DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    blogPostToBlogTags BlogPostToBlogTag[]
+    comments       BlogComment[]
+    author             User                                  @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "blog_posts_authorId_fkey")
+
+    @@index([authorId], map: "blog_posts_authorId_idx")
+    @@index([excerpt], map: "blog_posts_excerpt_idx")
+    @@index([isPublished, publishedAt], map: "blog_posts_isPublished_publishedAt_idx")
+    @@index([slug], map: "blog_posts_slug_idx")
+    @@index([slug], map: "blog_posts_slug_key", unique: true)
+    @@index([title], map: "blog_posts_title_idx")
+    @@map("blog_posts")
+  }
+
+  model BlogComment {
+    id           String                       @id(map: "blog_comments_pkey") @onCreate(cuid(2))
+    content      String
+    postId       String
+    authorId     String
+    parentId     String?
+    isApproved   Boolean                      @default(false)
+    createdAt    DateTime(storage: timestamp) @default(now())
+    updatedAt    DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    author       User                        @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "blog_comments_authorId_fkey")
+    parent       BlogComment?                @relation(name: "blog_comments_parentId_fkey", fields: [parentId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "blog_comments_parentId_fkey", index: false)
+    blogComments BlogComment[]               @relation(name: "blog_comments_parentId_fkey")
+    post         BlogPost                    @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "blog_comments_postId_fkey")
+
+    @@index([authorId], map: "blog_comments_authorId_idx")
+    @@index([postId], map: "blog_comments_postId_idx")
+    @@map("blog_comments")
+  }
+
+  model BlogTag {
+    id                 String                               @id(map: "blog_tags_pkey") @onCreate(cuid(2))
+    name               String(storage: varchar, length: 50)
+    slug               String(storage: varchar, length: 50)
+    blogPostToBlogTags BlogPostToBlogTag[]
+
+    @@index([name], map: "blog_tags_name_key", unique: true)
+    @@index([slug], map: "blog_tags_slug_key", unique: true)
+    @@map("blog_tags")
+  }
+
+  model BlogPostToBlogTag {
+    a         String    @map("A")
+    b         String    @map("B")
+    blogPosts BlogPost @relation(fields: [a], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "_BlogPostToBlogTag_A_fkey", index: "_BlogPostToBlogTag_AB_pkey")
+    blogTags  BlogTag  @relation(fields: [b], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "_BlogPostToBlogTag_B_fkey")
+
+    @@id([a, b], map: "_BlogPostToBlogTag_AB_pkey")
+    @@index([b], map: "_BlogPostToBlogTag_B_index")
+    @@map("_BlogPostToBlogTag")
+  }
+
+  model Cart {
+    id        String                       @id(map: "carts_pkey") @onCreate(cuid(2))
+    userId    String
+    updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    items CartItem[]
+    user      User                        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "carts_userId_fkey")
+
+    @@index([userId], map: "carts_userId_key", unique: true)
+    @@map("carts")
+  }
+
+  model Product {
+    id                String                                @id(map: "products_pkey") @onCreate(cuid(2))
+    name              String(storage: varchar, length: 255)
+    description       String
+    isPublished       Boolean                               @default(true)
+    createdAt         DateTime(storage: timestamp)          @default(now())
+    updatedAt         DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    badge             String(storage: varchar, length: 50)?
+    hasSizes          Boolean                               @default(false)
+    priceCurrent      Money
+    priceDiscount     Money?
+    priceOriginal     Money?
+    ratingCount       Int                                   @default(0)
+    ratingValue       Decimal(precision: 3, scale: 2)       @default(0)
+    stock             Int                                   @default(0)
+    slug              pg.enum(ProductSlug)
+    cartItems         CartItem[]
+    orderItems        OrderItem[]
+    sizeStocks ProductSizeStock[]
+    reviews           Review[]
+
+    @@index([slug], map: "products_slug_idx")
+    @@index([slug], map: "products_slug_key", unique: true)
+    @@map("products")
+  }
+
+  model CartItem {
+    id        String                @id(map: "cart_items_pkey") @onCreate(cuid(2))
+    cartId    String
+    quantity  Int                   @default(1)
+    productId String
+    size      pg.enum(ProductSize)?
+    cart      Cart                 @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "cart_items_cartId_fkey")
+    product   Product              @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "cart_items_productId_fkey", index: false)
+
+    @@index([cartId], map: "cart_items_cartId_idx")
+    @@index([cartId, productId, size], map: "cart_items_cartId_productId_size_key", unique: true)
+    @@map("cart_items")
+  }
+
+  model Device {
+    id          String                                 @id(map: "devices_pkey") @onCreate(cuid(2))
+    name        String(storage: varchar, length: 255)?
+    deviceType  pg.enum(DeviceType)                    @default("UNKNOWN") @map("type")
+    userAgent   String?
+    ipAddress   String(storage: varchar, length: 45)?
+    fingerprint String(storage: varchar, length: 255)?
+    userId      String
+    isTrusted   Boolean                                @default(false)
+    lastSeenAt  DateTime(storage: timestamp)           @default(now())
+    createdAt   DateTime(storage: timestamp)           @default(now())
+    sessions    Session?
+    user        User                                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "devices_userId_fkey")
+
+    @@index([fingerprint], map: "devices_fingerprint_idx")
+    @@index([userId], map: "devices_userId_idx")
+    @@map("devices")
+  }
+
+  model Event {
+    id          String                                 @id(map: "events_pkey") @onCreate(cuid(2))
+    title       String(storage: varchar, length: 255)
+    description String?
+    startDate   DateTime(precision: 6)
+    endDate     DateTime(precision: 6)
+    location    String(storage: varchar, length: 255)?
+    eventType   pg.enum(EventType)                     @map("type")
+    organizer   String(storage: varchar, length: 100)?
+    attendees   Int?
+    surveyLink  String?
+    createdBy   String?
+    createdAt   DateTime(storage: timestamp)           @default(now())
+    updatedAt   DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+
+    @@index([endDate], map: "events_endDate_idx")
+    @@index([startDate], map: "events_startDate_idx")
+    @@index([eventType], map: "events_type_idx")
+    @@map("events")
+  }
+
+  model ExternalAccount {
+    id            String                                 @id(map: "external_accounts_pkey") @onCreate(cuid(2))
+    provider      pg.enum(OAuthProvider)
+    providerId    String(storage: varchar, length: 255)
+    providerEmail String(storage: varchar, length: 255)?
+    accessToken   String?
+    refreshToken  String?
+    expiresAt     DateTime(storage: timestamp)?
+    userId        String
+    createdAt     DateTime(storage: timestamp)           @default(now())
+    updatedAt     DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    user          User                                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "external_accounts_userId_fkey")
+
+    @@index([provider, providerId], map: "external_accounts_provider_providerId_idx")
+    @@index([provider, providerId], map: "external_accounts_provider_providerId_key", unique: true)
+    @@index([provider, userId], map: "external_accounts_provider_userId_key", unique: true)
+    @@index([userId], map: "external_accounts_userId_idx")
+    @@map("external_accounts")
+  }
+
+  model MfaBackupCode {
+    id        String                               @id(map: "mfa_backup_codes_pkey") @onCreate(cuid(2))
+    code      String(storage: varchar, length: 20)
+    isUsed    Boolean                              @default(false)
+    usedAt    DateTime(storage: timestamp)?
+    userId    String
+    createdAt DateTime(storage: timestamp)         @default(now())
+    user      User                                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "mfa_backup_codes_userId_fkey")
+
+    @@index([userId], map: "mfa_backup_codes_userId_idx")
+    @@map("mfa_backup_codes")
+  }
+
+  model MfaMethod {
+    id         String                                @id(map: "mfa_methods_pkey") @onCreate(cuid(2))
+    methodType pg.enum(MFAMethod)
+    secret     String?
+    phone      String(storage: varchar, length: 15)?
+    isActive   Boolean                               @default(true)
+    isVerified Boolean                               @default(false)
+    userId     String
+    createdAt  DateTime(storage: timestamp)          @default(now())
+    updatedAt  DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    lastUsedAt DateTime(storage: timestamp)?
+    user       User                                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "mfa_methods_userId_fkey")
+
+    @@index([userId], map: "mfa_methods_userId_idx")
+    @@map("mfa_methods")
+  }
+
+  model ShippingAddress {
+    id           String                                 @id(map: "shipping_addresses_pkey") @onCreate(cuid(2))
+    fullName     String(storage: varchar, length: 255)
+    phone        String(storage: varchar, length: 20)
+    addressLine1 String(storage: varchar, length: 255)
+    addressLine2 String(storage: varchar, length: 255)?
+    city         String(storage: varchar, length: 100)
+    district     String(storage: varchar, length: 100)
+    ward         String(storage: varchar, length: 100)
+    postalCode   String(storage: varchar, length: 20)
+    createdAt    DateTime(storage: timestamp)           @default(now())
+    updatedAt    DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    orders       Order?
+
+    @@map("shipping_addresses")
+  }
+
+  model Order {
+    id                  String                       @id(map: "orders_pkey") @onCreate(cuid(2))
+    code                String
+    userId              String
+    status              pg.enum(OrderStatus)         @default("PENDING")
+    paymentStatus       pg.enum(PaymentStatus)       @default("PENDING")
+    createdAt           DateTime(storage: timestamp) @default(now())
+    updatedAt           DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    totalAmount         Money
+    shippingFee         Money                        @default(0)
+    discountValue       Money                        @default(0)
+    shippingAddressId   String
+    items          OrderItem[]
+    paymentTransactions PaymentTransaction?
+    shippingAddress     ShippingAddress            @relation(fields: [shippingAddressId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "orders_shippingAddressId_fkey")
+    user                User                        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "orders_userId_fkey", index: false)
+
+    @@index([code], map: "orders_code_key", unique: true)
+    @@index([shippingAddressId], map: "orders_shippingAddressId_key", unique: true)
+    @@map("orders")
+  }
+
+  model OrderItem {
+    id          String                                @id(map: "order_items_pkey") @onCreate(cuid(2))
+    orderId     String
+    productName String(storage: varchar, length: 255)
+    quantity    Int
+    productId   String?
+    productSlug pg.enum(ProductSlug)
+    size        pg.enum(ProductSize)?
+    price       Money
+    order       Order                                @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "order_items_orderId_fkey")
+    product     Product?                             @relation(fields: [productId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "order_items_productId_fkey", index: false)
+
+    @@index([orderId], map: "order_items_orderId_idx")
+    @@map("order_items")
+  }
+
+  model PaymentTransaction {
+    id              String                            @id(map: "payment_transactions_pkey") @onCreate(cuid(2))
+    orderId         String
+    transactionCode String
+    amount          Money
+    status          pg.enum(PaymentTransactionStatus) @default("PENDING")
+    paymentUrl      String?
+    payosData       Json(storage: jsonb)?
+    createdAt       DateTime(storage: timestamp)      @default(now())
+    updatedAt       DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    order           Order                            @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "payment_transactions_orderId_fkey")
+
+    @@index([orderId], map: "payment_transactions_orderId_key", unique: true)
+    @@index([transactionCode], map: "payment_transactions_transactionCode_key", unique: true)
+    @@map("payment_transactions")
+  }
+
+  model ProductSizeStock {
+    id        String               @id(map: "product_size_stocks_pkey") @onCreate(cuid(2))
+    size      pg.enum(ProductSize)
+    stock     Int                  @default(0)
+    productId String
+    product   Product             @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "product_size_stocks_productId_fkey")
+
+    @@index([productId], map: "product_size_stocks_productId_idx")
+    @@index([productId, size], map: "product_size_stocks_productId_size_key", unique: true)
+    @@map("product_size_stocks")
+  }
+
+  model Review {
+    id        String                       @id(map: "reviews_pkey") @onCreate(cuid(2))
+    rating    Int                          @default(5)
+    comment   String?
+    userId    String
+    productId String
+    createdAt DateTime(storage: timestamp) @default(now())
+    updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    product   Product                     @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "reviews_productId_fkey")
+    user      User                        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "reviews_userId_fkey")
+
+    @@index([productId], map: "reviews_productId_idx")
+    @@index([userId], map: "reviews_userId_idx")
+    @@map("reviews")
+  }
+
+  model SecurityLog {
+    id        String                       @id(map: "security_logs_pkey") @onCreate(cuid(2))
+    logType   String                       @map("type")
+    severity  String
+    message   String
+    userId    String?
+    ipAddress String?
+    userAgent String?
+    path      String?
+    method    String?
+    metadata  Json(storage: jsonb)?
+    timestamp DateTime(storage: timestamp) @default(now())
+
+    @@index([ipAddress], map: "security_logs_ipAddress_idx")
+    @@index([severity], map: "security_logs_severity_idx")
+    @@index([timestamp], map: "security_logs_timestamp_idx")
+    @@index([logType], map: "security_logs_type_idx")
+    @@index([userId], map: "security_logs_userId_idx")
+    @@map("security_logs")
+  }
+
+  model Session {
+    id           String                                @id(map: "sessions_pkey") @onCreate(cuid(2))
+    token        String
+    refreshToken String?
+    userId       String
+    deviceId     String?
+    ipAddress    String(storage: varchar, length: 45)?
+    userAgent    String?
+    status       pg.enum(SessionStatus)                @default("ACTIVE")
+    expiresAt    DateTime(storage: timestamp)
+    revokedAt    DateTime(storage: timestamp)?
+    createdAt    DateTime(storage: timestamp)          @default(now())
+    updatedAt    DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now())
+    device       Device?                              @relation(fields: [deviceId], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "sessions_deviceId_fkey")
+    user         User                                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "sessions_userId_fkey")
+
+    @@index([deviceId], map: "sessions_deviceId_key", unique: true)
+    @@index([expiresAt], map: "sessions_expiresAt_idx")
+    @@index([refreshToken], map: "sessions_refreshToken_key", unique: true)
+    @@index([status], map: "sessions_status_idx")
+    @@index([token], map: "sessions_token_idx")
+    @@index([token], map: "sessions_token_key", unique: true)
+    @@index([userId], map: "sessions_userId_idx")
+    @@map("sessions")
+  }
+
+  model Voucher {
+    id          String                               @id(map: "vouchers_pkey") @onCreate(cuid(2))
+    code        String(storage: varchar, length: 20)
+    voucherType pg.enum(DiscountType)                @map("type")
+    usageLimit  Int                                  @default(100)
+    usedCount   Int                                  @default(0)
+    startDate   DateTime(storage: timestamp)
+    endDate     DateTime(storage: timestamp)
+    isActive    Boolean                              @default(true)
+    value       Money
+    minSpend    Money?
+    maxDiscount Money?
+
+    @@index([code], map: "vouchers_code_key", unique: true)
+    @@map("vouchers")
+  }
+
+  native_enum DeviceType {
+    DESKTOP = "DESKTOP"
+    MOBILE = "MOBILE"
+    TABLET = "TABLET"
+    UNKNOWN = "UNKNOWN"
+  }
+
+  native_enum DiscountType {
+    PERCENTAGE = "PERCENTAGE"
+    FIXED_AMOUNT = "FIXED_AMOUNT"
+  }
+
+  native_enum EventType {
+    MEETING = "MEETING"
+    WORKSHOP = "WORKSHOP"
+    SOCIAL = "SOCIAL"
+    COMPETITION = "COMPETITION"
+    SURVEY = "SURVEY"
+    OTHER = "OTHER"
+  }
+
+  native_enum MFAMethod {
+    TOTP = "TOTP"
+    SMS = "SMS"
+    EMAIL = "EMAIL"
+    BACKUP_CODE = "BACKUP_CODE"
+  }
+
+  native_enum OAuthProvider {
+    GOOGLE = "GOOGLE"
+    FACEBOOK = "FACEBOOK"
+    GITHUB = "GITHUB"
+    APPLE = "APPLE"
+  }
+
+  native_enum OrderStatus {
+    PENDING = "PENDING"
+    CONFIRMED = "CONFIRMED"
+    PROCESSING = "PROCESSING"
+    SHIPPING = "SHIPPING"
+    DELIVERED = "DELIVERED"
+    CANCELLED = "CANCELLED"
+    RETURNED = "RETURNED"
+  }
+
+  native_enum PaymentStatus {
+    PENDING = "PENDING"
+    PAID = "PAID"
+    FAILED = "FAILED"
+    REFUNDED = "REFUNDED"
+  }
+
+  native_enum PaymentTransactionStatus {
+    PENDING = "PENDING"
+    PAID = "PAID"
+    CANCELLED = "CANCELLED"
+    EXPIRED = "EXPIRED"
+    FAILED = "FAILED"
+  }
+
+  native_enum ProductSize {
+    S = "S"
+    M = "M"
+    L = "L"
+    XL = "XL"
+  }
+
+  native_enum ProductSlug {
+    AO_THUN = "AO_THUN"
+    PAD_CHUOT = "PAD_CHUOT"
+    DAY_DEO = "DAY_DEO"
+    MOC_KHOA = "MOC_KHOA"
+  }
+
+  native_enum SessionStatus {
+    ACTIVE = "ACTIVE"
+    EXPIRED = "EXPIRED"
+    REVOKED = "REVOKED"
+  }
+
+  native_enum UserRole {
+    ADMIN = "ADMIN"
+    CUSTOMER = "CUSTOMER"
+  }
+}

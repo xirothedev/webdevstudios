@@ -66,6 +66,12 @@ jobs:
           bun x --bun --no-install turbo run typecheck
           ${{ github.event_name != 'workflow_dispatch' && '--affected' || '' }}
           --continue=dependencies-successful --log-order=grouped --summarize
+      - name: Prisma 8 contract artifacts up to date
+        working-directory: apps/api
+        run: |
+          bun x --bun --no-install prisma contract emit
+          cd ../..
+          git diff --exit-code apps/api/src/prisma/contract.json apps/api/src/prisma/contract.d.ts
       - run: bun run lint:app-boundaries
       - uses: actions/upload-artifact@v7
         if: failure()

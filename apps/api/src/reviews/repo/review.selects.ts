@@ -1,15 +1,13 @@
-import { Prisma } from '@prisma/client';
+import type { Models } from '@/prisma/contract.d.js';
 
 export type { ReviewWithRelations } from '../review.types';
 
-export const REVIEW_SELECT = {
-  id: true,
-  rating: true,
-  comment: true,
-  userId: true,
-  productId: true,
-  createdAt: true,
-  updatedAt: true,
-  user: { select: { id: true, fullName: true, avatar: true } },
-  product: { select: { id: true, slug: true } },
-} satisfies Prisma.ReviewSelect;
+export const REVIEW_SELECT = [
+  'id',
+  'rating',
+  'comment',
+  'userId',
+  'productId',
+  'createdAt',
+  'updatedAt',
+] as const satisfies readonly (keyof Models.public_Review)[];

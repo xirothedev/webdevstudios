@@ -33,8 +33,6 @@ const runtime = {
     baseUrl: '.',
     paths: {
       '@/*': ['./*'],
-      '@prisma/client': ['../src/generated/prisma'],
-      '@prisma/client/*': ['../src/generated/prisma/*'],
     },
   },
 };

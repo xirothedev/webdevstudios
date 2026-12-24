@@ -1,4 +1,4 @@
-import { PaymentTransactionStatus } from '@prisma/client';
+import { PaymentTransactionStatus } from '@/prisma/enums';
 import {
   BadRequestException,
   ConflictException,
@@ -150,6 +150,9 @@ export class PaymentsService {
     }
 
     const order = paymentTransaction.order;
+    if (!order) {
+      throw new NotFoundException('Order not found for payment transaction');
+    }
 
     // Idempotency: already settled → 200 no-op
     if (paymentTransaction.status === PaymentTransactionStatus.PAID) {

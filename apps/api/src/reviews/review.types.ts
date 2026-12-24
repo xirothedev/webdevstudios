@@ -20,7 +20,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { Product, Review, User } from '@prisma/client';
+import type { Product, Review, User } from '@/prisma/models';
 
 export type UserPublic = Pick<User, 'id' | 'fullName' | 'avatar'>;
 

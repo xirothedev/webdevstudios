@@ -1,4 +1,5 @@
-import { DeviceType, Session } from '@prisma/client';
+import { DeviceType } from '@/prisma/enums';
+import type { Session } from '@/prisma/models';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import * as UAParser from 'ua-parser-js';
 
@@ -44,16 +45,14 @@ export class SessionIssuer {
       const parser = new UAParser.UAParser(userAgent);
       const result = parser.getResult();
 
-      const device = await this.prisma.device.create({
-        data: {
-          userId,
-          name: this.getDeviceName(result),
-          type: this.getDeviceType(result),
-          userAgent,
-          ipAddress: ip,
-          fingerprint: this.generateFingerprint(userAgent, ip),
-        },
-      });
+      const device = await this.prisma.orm.public.Device.create({
+        userId,
+        name: this.getDeviceName(result),
+        deviceType: this.getDeviceType(result),
+        userAgent,
+        ipAddress: ip,
+        fingerprint: this.generateFingerprint(userAgent, ip),
+      } as never);
       deviceId = device.id;
     }
 

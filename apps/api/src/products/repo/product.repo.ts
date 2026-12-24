@@ -1,7 +1,12 @@
-import { Prisma, Product, ProductSize, ProductSlug } from '@prisma/client';
+import { ProductSize, ProductSlug } from '@/prisma/enums';
+import type { Product } from '@/prisma/models';
+import type { TransactionClient } from '@/prisma/types';
 import { ConflictException, Injectable } from '@nestjs/common';
+import { and } from '@prisma/orm-postgres/orm-client';
+import { requireRow } from '@/prisma/errors';
 
 import { PrismaService } from '@/prisma';
+import { decimal, money } from '@/prisma/money';
 import { PRODUCT_SELECT, type ProductWithRelations } from './product.selects';
 
 export type StockItem = {
@@ -24,130 +29,115 @@ export function availableStock(
 export class ProductRepo {
   constructor(private readonly prisma: PrismaService) {}
 
-  async reserve(tx: Prisma.TransactionClient | undefined, items: StockItem[]): Promise<void> {
-    const client = tx ?? this.prisma;
-
-    for (const item of items) {
-      const result = item.size
-        ? await client.productSizeStock.updateMany({
-            where: { productId: item.productId, size: item.size, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity } },
-          })
-        : await client.product.updateMany({
-            where: { id: item.productId, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity } },
-          });
-
-      if (result.count === 0) {
-        throw new ConflictException(
-          `Insufficient stock for product ${item.productId}${item.size ? ` (${item.size})` : ''}`,
-        );
-      }
-    }
+  private get products() {
+    return this.prisma.orm.public.Product;
   }
 
-  async release(tx: Prisma.TransactionClient | undefined, items: StockItem[]): Promise<void> {
+  async reserve(tx: TransactionClient | undefined, items: StockItem[]): Promise<void> {
     const client = tx ?? this.prisma;
 
     for (const item of items) {
       if (item.size) {
-        await client.productSizeStock.updateMany({
-          where: { productId: item.productId, size: item.size },
-          data: { stock: { increment: item.quantity } },
-        });
+        const result = await client.orm.public.ProductSizeStock.where((s) =>
+          and(s.productId.eq(item.productId), s.size.eq(item.size!), s.stock.gte(item.quantity)),
+        ).updateAndCount((s, { fns }) => ({
+          stock: fns.raw`${s.stock} - ${item.quantity}`.returns('pg/int4@1'),
+        }));
+        if (result === 0) {
+          throw new ConflictException(
+            `Insufficient stock for product ${item.productId} (${item.size})`,
+          );
+        }
       } else {
-        await client.product.updateMany({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        });
+        const result = await client.orm.public.Product.where((p) =>
+          and(p.id.eq(item.productId), p.stock.gte(item.quantity)),
+        ).updateAndCount((p, { fns }) => ({
+          stock: fns.raw`${p.stock} - ${item.quantity}`.returns('pg/int4@1'),
+        }));
+        if (result === 0) {
+          throw new ConflictException(`Insufficient stock for product ${item.productId}`);
+        }
       }
     }
   }
 
+  async release(tx: TransactionClient | undefined, items: StockItem[]): Promise<void> {
+    const client = tx ?? this.prisma;
+
+    for (const item of items) {
+      if (item.size) {
+        await client.orm.public.ProductSizeStock.where((s) =>
+          and(s.productId.eq(item.productId), s.size.eq(item.size!)),
+        ).updateAll((s, { fns }) => ({
+          stock: fns.raw`${s.stock} + ${item.quantity}`.returns('pg/int4@1'),
+        }));
+      } else {
+        await client.orm.public.Product.where({ id: item.productId }).updateAll((p, { fns }) => ({
+          stock: fns.raw`${p.stock} + ${item.quantity}`.returns('pg/int4@1'),
+        }));
+      }
+    }
+  }
+
+  private withRelations() {
+    return this.products
+      .select(...PRODUCT_SELECT)
+      .include('sizeStocks', (s) => s.orderBy((x) => x.size.asc()));
+  }
+
   async findBySlug(slug: ProductSlug): Promise<ProductWithRelations | null> {
-    return this.prisma.product.findUnique({
-      where: { slug },
-      select: PRODUCT_SELECT,
-    });
+    return this.withRelations().where({ slug }).first();
   }
 
   async findAll(): Promise<ProductWithRelations[]> {
-    return this.prisma.product.findMany({
-      where: { isPublished: true },
-      select: PRODUCT_SELECT,
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.withRelations()
+      .where({ isPublished: true })
+      .orderBy((p) => p.createdAt.desc())
+      .all();
   }
 
   async findById(id: string): Promise<ProductWithRelations | null> {
-    return this.prisma.product.findUnique({
-      where: { id },
-      select: PRODUCT_SELECT,
-    });
+    return this.withRelations().where({ id }).first();
   }
 
   async updateStock(
     productId: string,
     stock: number,
-    tx?: Prisma.TransactionClient,
-  ): Promise<Product> {
-    return (tx ?? this.prisma).product.update({
-      where: { id: productId },
-      data: { stock },
-    });
+    tx?: TransactionClient,
+  ): Promise<Product | null> {
+    return (tx ?? this.prisma).orm.public.Product.where({ id: productId }).updateFirst({ stock });
   }
 
   async updateSizeStock(
     productId: string,
     size: ProductSize,
     stock: number,
-    tx?: Prisma.TransactionClient,
+    tx?: TransactionClient,
   ): Promise<void> {
-    await (tx ?? this.prisma).productSizeStock.upsert({
-      where: {
-        productId_size: {
-          productId,
-          size,
-        },
-      },
-      create: {
-        productId,
-        size,
-        stock,
-      },
-      update: {
-        stock,
-      },
+    await (tx ?? this.prisma).orm.public.ProductSizeStock.upsert({
+      create: { productId, size, stock },
+      update: { stock },
+      conflictOn: ['productId', 'size'],
     });
   }
 
   async deleteSizeStock(
     productId: string,
     size: ProductSize,
-    tx?: Prisma.TransactionClient,
+    tx?: TransactionClient,
   ): Promise<void> {
-    await (tx ?? this.prisma).productSizeStock.delete({
-      where: {
-        productId_size: {
-          productId,
-          size,
-        },
-      },
-    });
+    await (tx ?? this.prisma).orm.public.ProductSizeStock.where({ productId, size }).deleteFirst();
   }
 
   async updateRating(
     productId: string,
     ratingValue: number,
     ratingCount: number,
-    tx?: Prisma.TransactionClient,
-  ): Promise<Product> {
-    return (tx ?? this.prisma).product.update({
-      where: { id: productId },
-      data: {
-        ratingValue,
-        ratingCount,
-      },
+    tx?: TransactionClient,
+  ): Promise<Product | null> {
+    return (tx ?? this.prisma).orm.public.Product.where({ id: productId }).updateFirst({
+      ratingValue: decimal(ratingValue),
+      ratingCount,
     });
   }
 
@@ -161,25 +151,26 @@ export class ProductRepo {
       badge?: string | null;
       isPublished?: boolean;
     },
-  ): Promise<Product> {
-    const updateData: {
-      name?: string;
-      description?: string;
-      priceCurrent?: number;
-      priceOriginal?: number | null;
-      priceDiscount?: number | null;
-      badge?: string | null;
-      isPublished?: boolean;
-    } = {};
+  ): Promise<Product | null> {
+    const updateData: Partial<{
+      name: string;
+      description: string;
+      priceCurrent: string;
+      priceOriginal: string | null;
+      priceDiscount: string | null;
+      badge: string | null;
+      isPublished: boolean;
+    }> = {};
 
     if (data.name !== undefined) updateData.name = data.name;
     if (data.description !== undefined) updateData.description = data.description;
-    if (data.priceCurrent !== undefined) updateData.priceCurrent = data.priceCurrent;
-    if (data.priceOriginal !== undefined) updateData.priceOriginal = data.priceOriginal;
+    if (data.priceCurrent !== undefined) updateData.priceCurrent = money(data.priceCurrent);
+    if (data.priceOriginal !== undefined) {
+      updateData.priceOriginal = data.priceOriginal === null ? null : money(data.priceOriginal);
+    }
     if (data.badge !== undefined) updateData.badge = data.badge;
     if (data.isPublished !== undefined) updateData.isPublished = data.isPublished;
 
-    // Calculate priceDiscount if both prices are provided
     const currentPrice = data.priceCurrent;
     const originalPrice = data.priceOriginal;
     if (
@@ -188,14 +179,11 @@ export class ProductRepo {
       originalPrice !== null &&
       originalPrice > currentPrice
     ) {
-      updateData.priceDiscount = originalPrice - currentPrice;
+      updateData.priceDiscount = money(originalPrice - currentPrice);
     } else if (originalPrice === null) {
       updateData.priceDiscount = null;
     }
 
-    return this.prisma.product.update({
-      where: { id: productId },
-      data: updateData,
-    });
+    return requireRow(await this.products.where({ id: productId }).updateFirst(updateData));
   }
 }

@@ -1,45 +1,28 @@
-import { Prisma, ProductSize } from '@prisma/client';
+import { ProductSize } from '@/prisma/enums';
+import type { TransactionClient } from '@/prisma/types';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '@/prisma';
-import {
-  CART_WITH_ITEMS_INCLUDE,
-  CART_ITEM_INCLUDE,
-  type CartWithItems,
-  type CartItemWithProduct,
-} from './cart.selects';
+import type { CartWithItems, CartItemWithProduct } from './cart.selects';
 
 @Injectable()
 export class CartRepo {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findOrCreateCart(userId: string, tx?: Prisma.TransactionClient): Promise<CartWithItems> {
-    const client = tx ?? this.prisma;
-    let cart = await client.cart.findUnique({
-      where: { userId },
-      include: CART_WITH_ITEMS_INCLUDE,
-    });
+  private withItems(tx?: TransactionClient) {
+    return (tx ?? this.prisma).orm.public.Cart.include('items', (i) =>
+      i.include('product', (p) => p.include('sizeStocks')),
+    );
+  }
 
-    if (!cart) {
-      cart = await client.cart.create({
-        data: {
-          userId,
-        },
-        include: CART_WITH_ITEMS_INCLUDE,
-      });
-    }
-
-    return cart;
+  async findOrCreateCart(userId: string, tx?: TransactionClient): Promise<CartWithItems> {
+    const existing = await this.withItems(tx).where({ userId }).first();
+    if (existing) return existing as CartWithItems;
+    return this.withItems(tx).create({ userId }) as Promise<CartWithItems>;
   }
 
   async findCartItem(cartId: string, productId: string, size: ProductSize | null) {
-    return this.prisma.cartItem.findFirst({
-      where: {
-        cartId,
-        productId,
-        size,
-      },
-    });
+    return this.prisma.orm.public.CartItem.where({ cartId, productId, size }).first();
   }
 
   async addItem(
@@ -47,63 +30,37 @@ export class CartRepo {
     productId: string,
     size: ProductSize | null,
     quantity: number,
-    tx?: Prisma.TransactionClient,
+    tx?: TransactionClient,
   ) {
-    const client = tx ?? this.prisma;
-
-    // Find existing item first
-    const existingItem = await client.cartItem.findFirst({
-      where: {
-        cartId,
-        productId,
-        size,
-      },
-    });
+    const items = (tx ?? this.prisma).orm.public.CartItem;
+    const existingItem = await items.where({ cartId, productId, size }).first();
 
     if (existingItem) {
-      return client.cartItem.update({
-        where: { id: existingItem.id },
-        data: {
-          quantity: {
-            increment: quantity,
-          },
-        },
-      });
+      return items.where({ id: existingItem.id }).updateFirst((i, { fns }) => ({
+        quantity: fns.raw`${i.quantity} + ${quantity}`.returns('pg/int4@1'),
+      }));
     }
 
-    return client.cartItem.create({
-      data: {
-        cartId,
-        productId,
-        size,
-        quantity,
-      },
+    return items.create({ cartId, productId, size, quantity });
+  }
+
+  async updateItemQuantity(cartItemId: string, quantity: number, tx?: TransactionClient) {
+    return (tx ?? this.prisma).orm.public.CartItem.where({ id: cartItemId }).updateFirst({
+      quantity,
     });
   }
 
-  async updateItemQuantity(cartItemId: string, quantity: number, tx?: Prisma.TransactionClient) {
-    return (tx ?? this.prisma).cartItem.update({
-      where: { id: cartItemId },
-      data: { quantity },
-    });
+  async removeItem(cartItemId: string, tx?: TransactionClient) {
+    return (tx ?? this.prisma).orm.public.CartItem.where({ id: cartItemId }).deleteFirst();
   }
 
-  async removeItem(cartItemId: string, tx?: Prisma.TransactionClient) {
-    return (tx ?? this.prisma).cartItem.delete({
-      where: { id: cartItemId },
-    });
-  }
-
-  async clearCart(cartId: string, tx?: Prisma.TransactionClient) {
-    return (tx ?? this.prisma).cartItem.deleteMany({
-      where: { cartId },
-    });
+  async clearCart(cartId: string, tx?: TransactionClient) {
+    return (tx ?? this.prisma).orm.public.CartItem.where({ cartId }).deleteAll();
   }
 
   async getCartItemById(cartItemId: string): Promise<CartItemWithProduct | null> {
-    return this.prisma.cartItem.findUnique({
-      where: { id: cartItemId },
-      include: CART_ITEM_INCLUDE,
-    });
+    return this.prisma.orm.public.CartItem.where({ id: cartItemId })
+      .include('product', (p) => p.include('sizeStocks'))
+      .first() as Promise<CartItemWithProduct | null>;
   }
 }

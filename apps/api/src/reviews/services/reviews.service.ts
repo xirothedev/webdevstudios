@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductSlug } from '@prisma/client';
+import { ProductSlug } from '@/prisma/enums';
 
 import { OrderRepo } from '@/orders/repo';
 import { ProductRepo } from '@/products/repo';

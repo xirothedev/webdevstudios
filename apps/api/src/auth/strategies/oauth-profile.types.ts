@@ -1,4 +1,4 @@
-import { OAuthProvider } from '@prisma/client';
+import { OAuthProvider } from '@/prisma/enums';
 
 /**
  * Normalized profile every Passport strategy maps to before handing off to

@@ -522,7 +522,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4000/v1
 cd apps/api
 bun run prisma:migrate
 bun run prisma:generate
-bun run prisma:seed
+bun run db:seed
 ```
 
 5. **Start development servers**
@@ -569,7 +569,7 @@ bun run start            # Start production server
 bun run prisma:migrate   # Run database migrations
 bun run prisma:generate  # Generate Prisma Client
 bun run prisma:studio    # Open Prisma Studio
-bun run prisma:seed      # Seed database
+bun run db:seed      # Seed database
 ```
 
 ### Code Quality

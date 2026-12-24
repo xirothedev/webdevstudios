@@ -237,7 +237,7 @@ export class AuthService {
         ? {
             id: session.deviceId,
             name: session.device?.name,
-            type: session.device?.type,
+            type: session.device?.deviceType,
             lastSeenAt: session.device?.lastSeenAt,
           }
         : null,

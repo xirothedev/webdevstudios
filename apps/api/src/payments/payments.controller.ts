@@ -1,4 +1,4 @@
-import { PaymentTransactionStatus, UserRole } from '@prisma/client';
+import { PaymentTransactionStatus, UserRole } from '@/prisma/enums';
 import {
   Body,
   Controller,

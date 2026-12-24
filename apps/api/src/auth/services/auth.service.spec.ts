@@ -366,7 +366,7 @@ describe('AuthService.getCurrentUser & getSessions', () => {
           {
             id: 's1',
             deviceId: 'd1',
-            device: { name: 'iPhone', type: 'MOBILE', lastSeenAt: now },
+            device: { name: 'iPhone', deviceType: 'MOBILE', lastSeenAt: now },
             ipAddress: '1.2.3.4',
             userAgent: 'ua',
             status: 'ACTIVE',
@@ -389,7 +389,7 @@ describe('AuthService.getCurrentUser & getSessions', () => {
 
     const sessions = await service.getSessions('user-1');
 
-    expect(sessions[0].device).toEqual({
+    expect(sessions[0].device as unknown).toEqual({
       id: 'd1',
       name: 'iPhone',
       type: 'MOBILE',

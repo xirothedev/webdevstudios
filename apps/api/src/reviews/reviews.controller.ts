@@ -20,7 +20,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { ProductSlug, UserRole } from '@prisma/client';
+import { ProductSlug, UserRole } from '@/prisma/enums';
 import {
   Body,
   Controller,

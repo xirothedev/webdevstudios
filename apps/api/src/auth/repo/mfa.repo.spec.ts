@@ -4,41 +4,49 @@ import * as argon2 from 'argon2';
 import { MfaRepo } from './mfa.repo';
 
 type Overrides = {
-  userMFAMethod?: Record<string, unknown>;
-  mFABackupCode?: Record<string, unknown>;
-  user?: Record<string, unknown>;
+  MfaMethod?: Record<string, unknown>;
+  MfaBackupCode?: Record<string, unknown>;
+  User?: Record<string, unknown>;
 };
 
 const makeRepo = (overrides: Overrides = {}) => {
   const calls: string[] = [];
   const prisma = {
-    userMFAMethod: {
-      findFirst: async () => null,
-      create: async ({ data }: { data: Record<string, unknown> }) => {
-        calls.push(`method-create:${JSON.stringify(data)}`);
-        return { id: 'm1', ...data };
+    orm: {
+      public: {
+        MfaMethod: {
+          where: () => ({
+            select: () => ({ first: async () => null }),
+            updateFirst: async (data: Record<string, unknown>) => {
+              calls.push(`method-update:${JSON.stringify(data)}`);
+              return {};
+            },
+          }),
+          create: async (data: Record<string, unknown>) => {
+            calls.push(`method-create:${JSON.stringify(data)}`);
+            return { id: 'm1', ...data };
+          },
+          ...overrides.MfaMethod,
+        },
+        MfaBackupCode: {
+          where: () => ({
+            all: async () => [] as { id: string; code: string; isUsed: boolean }[],
+            updateFirst: async (data: Record<string, unknown>) => {
+              calls.push(`code-consume:${JSON.stringify(data)}`);
+              return {};
+            },
+          }),
+          createAll: async (data: { userId: string; code: string }[]) => {
+            calls.push(`codes-create:${JSON.stringify(data)}`);
+            return [];
+          },
+          ...overrides.MfaBackupCode,
+        },
+        User: {
+          where: () => ({ select: () => ({ first: async () => null }) }),
+          ...overrides.User,
+        },
       },
-      update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
-        calls.push(`method-update:${where.id}:${JSON.stringify(data)}`);
-        return {};
-      },
-      ...overrides.userMFAMethod,
-    },
-    mFABackupCode: {
-      findMany: async () => [] as { id: string; code: string; isUsed: boolean }[],
-      createMany: async ({ data }: { data: { userId: string; code: string }[] }) => {
-        calls.push(`codes-create:${JSON.stringify(data)}`);
-        return { count: data.length };
-      },
-      update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
-        calls.push(`code-consume:${where.id}:${JSON.stringify(data)}`);
-        return {};
-      },
-      ...overrides.mFABackupCode,
-    },
-    user: {
-      findUnique: async () => null,
-      ...overrides.user,
     },
   };
   return { calls, repo: new MfaRepo(prisma as never) };
@@ -47,11 +55,15 @@ const makeRepo = (overrides: Overrides = {}) => {
 describe('MfaRepo.resolveSecret', () => {
   test('prefers the active TOTP method over the legacy column', async () => {
     const { calls, repo } = makeRepo({
-      userMFAMethod: {
-        findFirst: async () => ({ id: 'm1', secret: 'METHOD_SECRET', isVerified: true }),
+      MfaMethod: {
+        where: () => ({
+          select: () => ({
+            first: async () => ({ id: 'm1', secret: 'METHOD_SECRET', isVerified: true }),
+          }),
+        }),
       },
-      user: {
-        findUnique: async () => {
+      User: {
+        where: () => {
           throw new Error('legacy lookup must not run when a method secret exists');
         },
       },
@@ -63,7 +75,9 @@ describe('MfaRepo.resolveSecret', () => {
 
   test('falls back to the legacy User.mfaSecret when no active method exists', async () => {
     const { repo } = makeRepo({
-      user: { findUnique: async () => ({ mfaSecret: 'LEGACY_SECRET' }) },
+      User: {
+        where: () => ({ select: () => ({ first: async () => ({ mfaSecret: 'LEGACY_SECRET' }) }) }),
+      },
     });
 
     expect(await repo.resolveSecret('user-1')).toBe('LEGACY_SECRET');
@@ -82,16 +96,18 @@ describe('MfaRepo.verifyBackupCodeAndConsume', () => {
     const rows = [{ id: 'bk-1', code: hashed, isUsed: false }];
     const consumedAt: Date[] = [];
     const { calls, repo } = makeRepo({
-      mFABackupCode: {
-        findMany: async () => rows.filter((row) => !row.isUsed),
-        update: async ({ where, data }) => {
-          const row = rows.find((r) => r.id === where.id);
-          if (!row) throw new Error(`unknown code ${where.id}`);
-          row.isUsed = true;
-          consumedAt.push(data.usedAt as Date);
-          calls.push(`code-consume:${where.id}`);
-          return {};
-        },
+      MfaBackupCode: {
+        where: () => ({
+          all: async () => rows.filter((row) => !row.isUsed),
+          updateFirst: async (data: Record<string, unknown>) => {
+            const row = rows.find((r) => r.id === 'bk-1');
+            if (!row) throw new Error('unknown code');
+            row.isUsed = true;
+            consumedAt.push(data.usedAt as Date);
+            calls.push('code-consume:bk-1');
+            return {};
+          },
+        }),
       },
     });
 
@@ -103,8 +119,10 @@ describe('MfaRepo.verifyBackupCodeAndConsume', () => {
 
   test('returns false when no stored code matches', async () => {
     const { repo } = makeRepo({
-      mFABackupCode: {
-        findMany: async () => [{ id: 'bk-1', code: await argon2.hash('99999999'), isUsed: false }],
+      MfaBackupCode: {
+        where: () => ({
+          all: async () => [{ id: 'bk-1', code: await argon2.hash('99999999'), isUsed: false }],
+        }),
       },
     });
 
@@ -139,6 +157,6 @@ describe('MfaRepo.provisionTotp & activateTotp', () => {
 
     await repo.activateTotp('m1');
 
-    expect(calls).toContain('method-update:m1:{"isVerified":true,"isActive":true}');
+    expect(calls).toContain('method-update:{"isVerified":true,"isActive":true}');
   });
 });

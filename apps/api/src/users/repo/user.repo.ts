@@ -1,7 +1,9 @@
-import { UserRole } from '@prisma/client';
+import { UserRole } from '@/prisma/enums';
 import { Injectable } from '@nestjs/common';
+import { or } from '@prisma/orm-postgres/orm-client';
 
 import { PrismaService } from '@/prisma';
+import { requireRow } from '@/prisma/errors';
 import { USER_AUTH_SELECT, USER_SELECT, type UserAuthRow, type UserRow } from './user.selects';
 
 export type { UserRow } from './user.selects';
@@ -10,16 +12,29 @@ export type { UserRow } from './user.selects';
 export class UserRepo {
   constructor(private readonly prisma: PrismaService) {}
 
+  private get users() {
+    return this.prisma.orm.public.User;
+  }
+
   async findByEmail(email: string): Promise<UserAuthRow | null> {
-    return this.prisma.user.findUnique({ where: { email }, select: USER_AUTH_SELECT });
+    return this.users
+      .where({ email })
+      .select(...USER_AUTH_SELECT)
+      .first();
   }
 
   async findById(id: string): Promise<UserRow | null> {
-    return this.prisma.user.findUnique({ where: { id }, select: USER_SELECT });
+    return this.users
+      .where({ id })
+      .select(...USER_SELECT)
+      .first();
   }
 
   async findByIdWithSecrets(id: string): Promise<UserAuthRow | null> {
-    return this.prisma.user.findUnique({ where: { id }, select: USER_AUTH_SELECT });
+    return this.users
+      .where({ id })
+      .select(...USER_AUTH_SELECT)
+      .first();
   }
 
   async create(data: {
@@ -29,15 +44,12 @@ export class UserRepo {
     phone?: string;
     emailVerified?: boolean;
   }): Promise<UserRow> {
-    return this.prisma.user.create({
-      data: {
-        email: data.email,
-        password: data.password,
-        fullName: data.fullName,
-        phone: data.phone,
-        emailVerified: data.emailVerified ?? false,
-      },
-      select: USER_SELECT,
+    return this.users.select(...USER_SELECT).create({
+      email: data.email,
+      password: data.password,
+      fullName: data.fullName,
+      phone: data.phone,
+      emailVerified: data.emailVerified ?? false,
     });
   }
 
@@ -55,7 +67,12 @@ export class UserRepo {
       role: UserRole;
     }>,
   ): Promise<UserRow> {
-    return this.prisma.user.update({ where: { id }, data, select: USER_SELECT });
+    return requireRow(
+      await this.users
+        .where({ id })
+        .select(...USER_SELECT)
+        .updateFirst(data),
+    );
   }
 
   async searchByKeyword(
@@ -64,27 +81,21 @@ export class UserRepo {
     limit: number,
     includeEmail: boolean,
   ): Promise<{ users: UserRow[]; total: number }> {
-    const where = includeEmail
-      ? {
-          OR: [
-            { email: { contains: keyword, mode: 'insensitive' as const } },
-            { fullName: { contains: keyword, mode: 'insensitive' as const } },
-          ],
-        }
-      : { fullName: { contains: keyword, mode: 'insensitive' as const } };
-
-    const skip = (page - 1) * limit;
-    const [users, total] = await Promise.all([
-      this.prisma.user.findMany({
-        where,
-        select: USER_SELECT,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.user.count({ where }),
+    const pattern = `%${keyword}%`;
+    const offset = (page - 1) * limit;
+    const base = includeEmail
+      ? this.users.where((u) => or(u.email.ilike(pattern), u.fullName.ilike(pattern)))
+      : this.users.where((u) => u.fullName.ilike(pattern));
+    const [users, agg] = await Promise.all([
+      base
+        .select(...USER_SELECT)
+        .orderBy((u) => u.createdAt.desc())
+        .offset(offset)
+        .limit(limit)
+        .all(),
+      base.aggregate((a) => ({ total: a.count() })),
     ]);
-    return { users, total };
+    return { users, total: agg.total };
   }
 
   async list(
@@ -92,22 +103,21 @@ export class UserRepo {
     limit: number,
     role?: UserRole,
   ): Promise<{ users: UserRow[]; total: number }> {
-    const where = role ? { role } : {};
-    const skip = (page - 1) * limit;
-    const [users, total] = await Promise.all([
-      this.prisma.user.findMany({
-        where,
-        select: USER_SELECT,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.user.count({ where }),
+    const offset = (page - 1) * limit;
+    const base = role ? this.users.where({ role }) : this.users;
+    const [users, agg] = await Promise.all([
+      base
+        .select(...USER_SELECT)
+        .orderBy((u) => u.createdAt.desc())
+        .offset(offset)
+        .limit(limit)
+        .all(),
+      base.aggregate((a) => ({ total: a.count() })),
     ]);
-    return { users, total };
+    return { users, total: agg.total };
   }
 
   async remove(id: string): Promise<void> {
-    await this.prisma.user.delete({ where: { id } });
+    await this.users.where({ id }).deleteFirst();
   }
 }

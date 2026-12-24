@@ -20,7 +20,6 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { Prisma } from '@prisma/client';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { join } from 'path';
@@ -139,19 +138,17 @@ export class SecurityLoggerService {
    * Store security event in database
    */
   private async storeInDatabase(event: SecurityEvent): Promise<void> {
-    await this.prisma.securityLog.create({
-      data: {
-        type: event.type,
-        severity: event.severity,
-        message: event.message,
-        userId: event.userId,
-        ipAddress: event.ipAddress,
-        userAgent: event.userAgent,
-        path: event.path,
-        method: event.method,
-        metadata: (event.metadata || {}) as Prisma.InputJsonValue,
-        timestamp: event.timestamp,
-      },
+    await this.prisma.orm.public.SecurityLog.create({
+      logType: event.type,
+      severity: event.severity,
+      message: event.message,
+      userId: event.userId,
+      ipAddress: event.ipAddress,
+      userAgent: event.userAgent,
+      path: event.path,
+      method: event.method,
+      metadata: (event.metadata || {}) as never,
+      timestamp: event.timestamp,
     });
   }
 

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 
-import { ProductSize, ProductSlug } from '@prisma/client';
+import { ProductSize, ProductSlug } from '@/prisma/enums';
 
 import {
   ProductDto,

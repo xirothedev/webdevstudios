@@ -2,11 +2,11 @@ import {
   OrderStatus,
   PaymentStatus,
   PaymentTransactionStatus,
-  Prisma,
   ProductSize,
   ProductSlug,
   UserRole,
-} from '@prisma/client';
+} from '@/prisma/enums';
+import type { TransactionClient } from '@/prisma/types';
 import {
   BadRequestException,
   ConflictException,
@@ -149,7 +149,7 @@ export class OrderService {
 
     const finalAmount = totalAmount + shippingFee - discountValue;
 
-    const order = await this.prisma.$transaction(async (tx) => {
+    const order = await this.prisma.transaction(async (tx) => {
       const orderCode = await this.orderRepo.generateOrderCode(tx);
 
       const orderRecord = await this.orderRepo.create(
@@ -249,7 +249,7 @@ export class OrderService {
     opts: {
       paid: boolean;
       payosData?: unknown;
-      markTx?: (tx: Prisma.TransactionClient) => Promise<void>;
+      markTx?: (tx: TransactionClient) => Promise<void>;
     },
   ): Promise<OrderDto | null> {
     const order = await this.orderRepo.findById(orderId);
@@ -258,7 +258,7 @@ export class OrderService {
     }
     const items = this.stockItems(order.items);
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.transaction(async (tx) => {
       const claimed = await this.orderRepo.claimSettled(orderId, opts.paid, tx);
       if (claimed === 0) {
         return null;
@@ -362,10 +362,10 @@ export class OrderService {
   private async claimAndRelease(
     orderId: string,
     items: StockItem[],
-    claim: (tx: Prisma.TransactionClient) => Promise<number>,
-    afterClaim?: (tx: Prisma.TransactionClient) => Promise<void>,
+    claim: (tx: TransactionClient) => Promise<number>,
+    afterClaim?: (tx: TransactionClient) => Promise<void>,
   ): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prisma.transaction(async (tx) => {
       const claimed = await claim(tx);
       if (claimed === 0) {
         return false;
@@ -378,18 +378,16 @@ export class OrderService {
   }
 
   private async markTransaction(
-    tx: Prisma.TransactionClient,
+    tx: TransactionClient,
     orderId: string,
     status: PaymentTransactionStatus,
     payosData?: unknown,
   ): Promise<void> {
-    const paymentTransaction = await tx.paymentTransaction.findUnique({
-      where: { orderId },
-    });
+    const paymentTransaction = await tx.orm.public.PaymentTransaction.where({ orderId }).first();
     if (paymentTransaction) {
-      await tx.paymentTransaction.update({
-        where: { id: paymentTransaction.id },
-        data: { status, ...(payosData ? { payosData: payosData as object } : {}) },
+      await tx.orm.public.PaymentTransaction.where({ id: paymentTransaction.id }).updateFirst({
+        status,
+        ...(payosData ? { payosData: payosData as never } : {}),
       });
     }
   }

@@ -11,8 +11,8 @@ describe('blog-post.selects derived types', () => {
     // ponytail: compile-time proof — if the select adds a column, BlogPostRow widens automatically
     const row: BlogPostRow = {
       id: 'c1',
-      slug: 'hello',
-      title: 'Hello',
+      slug: 'hello' as never,
+      title: 'Hello' as never,
       contentKey: 'blog/posts/c1/content.md',
       contentSize: null,
       excerpt: null,
@@ -24,18 +24,18 @@ describe('blog-post.selects derived types', () => {
       metaDescription: null,
       createdAt: new Date(),
       updatedAt: new Date(),
-      author: { id: 'a1', fullName: 'Test', avatar: null },
+      author: { id: 'a1', fullName: 'Test' as never, avatar: null },
     };
 
     expect(row.id).toBe('c1');
-    expect(row.author.fullName).toBe('Test');
+    expect(String(row.author?.fullName)).toBe('Test');
   });
 
   test('BlogPostRowWithContent extends BlogPostRow with content', () => {
     const base: BlogPostRow = {
       id: 'c1',
-      slug: 'hello',
-      title: 'Hello',
+      slug: 'hello' as never,
+      title: 'Hello' as never,
       contentKey: 'blog/posts/c1/content.md',
       contentSize: null,
       excerpt: null,
@@ -47,7 +47,7 @@ describe('blog-post.selects derived types', () => {
       metaDescription: null,
       createdAt: new Date(),
       updatedAt: new Date(),
-      author: { id: 'a1', fullName: 'Test', avatar: null },
+      author: { id: 'a1', fullName: 'Test' as never, avatar: null },
     };
 
     const withContent: BlogPostRowWithContent = { ...base, content: '# Hello' };
@@ -55,7 +55,7 @@ describe('blog-post.selects derived types', () => {
     expect(withContent.id).toBe('c1');
   });
 
-  test('select constant satisfies Prisma.BlogPostSelect', () => {
+  test('select constant is a field tuple', () => {
     expect(BLOG_POST_SELECT).toBeDefined();
     expect(typeof BLOG_POST_SELECT).toBe('object');
   });

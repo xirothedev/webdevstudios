@@ -13,6 +13,9 @@
     "**/.next/**",
     "**/coverage/**",
     "**/.turbo/**",
-    "bun.lock"
+    "bun.lock",
+    ".agents/skills/**",
+    "apps/api/src/prisma/contract.json",
+    "apps/api/src/prisma/contract.d.ts"
   ]
 }

@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { ProductSize } from '@prisma/client';
+import { ProductSize } from '@/prisma/enums';
 
 import { availableStock, ProductRepo } from '@/products/repo';
 

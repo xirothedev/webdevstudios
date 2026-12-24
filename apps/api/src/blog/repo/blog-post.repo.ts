@@ -1,33 +1,42 @@
 import { Injectable } from '@nestjs/common';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 
 import { PrismaService } from '@/prisma';
-import { BLOG_POST_SELECT, type BlogPostRow } from './blog-post.selects';
+import { requireRow } from '@/prisma/errors';
+import { BLOG_POST_AUTHOR_SELECT, BLOG_POST_SELECT, type BlogPostRow } from './blog-post.selects';
 
-export type BlogPostUpdateData = Partial<
-  Pick<
-    BlogPostRow,
-    | 'title'
-    | 'contentKey'
-    | 'contentSize'
-    | 'excerpt'
-    | 'coverImage'
-    | 'isPublished'
-    | 'publishedAt'
-    | 'metaTitle'
-    | 'metaDescription'
-  >
->;
+// Included to-one relations are typed nullable by v8; the FK is NOT NULL in PostgreSQL.
+const asRows = (rows: unknown): BlogPostRow[] => rows as BlogPostRow[];
+const asRow = (row: unknown): BlogPostRow | null => row as BlogPostRow | null;
+
+export type BlogPostUpdateData = Partial<{
+  title: string;
+  contentKey: string;
+  contentSize: number | null;
+  excerpt: string | null;
+  coverImage: string | null;
+  isPublished: boolean;
+  publishedAt: Date | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+}>;
 
 @Injectable()
 export class BlogPostRepo {
   constructor(private readonly prisma: PrismaService) {}
 
+  private withRelations() {
+    return this.prisma.orm.public.BlogPost.select(...BLOG_POST_SELECT).include('author', (a) =>
+      a.select(...BLOG_POST_AUTHOR_SELECT),
+    );
+  }
+
   async findBySlug(slug: string): Promise<BlogPostRow | null> {
-    return this.prisma.blogPost.findUnique({ where: { slug }, select: BLOG_POST_SELECT });
+    return asRow(await this.withRelations().where({ slug }).first());
   }
 
   async findById(id: string): Promise<BlogPostRow | null> {
-    return this.prisma.blogPost.findUnique({ where: { id }, select: BLOG_POST_SELECT });
+    return asRow(await this.withRelations().where({ id }).first());
   }
 
   async findAll(options?: {
@@ -37,23 +46,22 @@ export class BlogPostRepo {
     authorId?: string;
   }): Promise<{ posts: BlogPostRow[]; total: number }> {
     const { isPublished, page = 1, pageSize = 10, authorId } = options || {};
-    const where: { isPublished?: boolean; authorId?: string } = {};
+    const base = this.withRelations()
+      .with((q) => isPublished !== undefined && q.where({ isPublished }))
+      .with((q) => authorId && q.where({ authorId }));
+    const countBase = this.prisma.orm.public.BlogPost.with(
+      (q) => isPublished !== undefined && q.where({ isPublished }),
+    ).with((q) => authorId && q.where({ authorId }));
 
-    if (isPublished !== undefined) where.isPublished = isPublished;
-    if (authorId) where.authorId = authorId;
-
-    const [posts, total] = await Promise.all([
-      this.prisma.blogPost.findMany({
-        where,
-        select: BLOG_POST_SELECT,
-        orderBy: { publishedAt: 'desc' },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      this.prisma.blogPost.count({ where }),
+    const [posts, agg] = await Promise.all([
+      base
+        .orderBy((p) => p.publishedAt.desc())
+        .offset((page - 1) * pageSize)
+        .limit(pageSize)
+        .all(),
+      countBase.aggregate((a) => ({ total: a.count() })),
     ]);
-
-    return { posts, total };
+    return { posts: asRows(posts), total: agg.total };
   }
 
   async search(
@@ -61,32 +69,25 @@ export class BlogPostRepo {
     options?: { page?: number; pageSize?: number },
   ): Promise<{ posts: BlogPostRow[]; total: number }> {
     const { page = 1, pageSize = 10 } = options || {};
+    const pattern = `%${query}%`;
 
     // ponytail: insensitive contains, not full-text — swap to Postgres tsvector when search volume demands it
-    const where = {
-      AND: [
-        { isPublished: true },
-        {
-          OR: [
-            { title: { contains: query, mode: 'insensitive' as const } },
-            { excerpt: { contains: query, mode: 'insensitive' as const } },
-          ],
-        },
-      ],
-    };
+    const base = this.withRelations().where((p) =>
+      and(p.isPublished.eq(true), or(p.title.ilike(pattern), p.excerpt.ilike(pattern))),
+    );
+    const countBase = this.prisma.orm.public.BlogPost.where((p) =>
+      and(p.isPublished.eq(true), or(p.title.ilike(pattern), p.excerpt.ilike(pattern))),
+    );
 
-    const [posts, total] = await Promise.all([
-      this.prisma.blogPost.findMany({
-        where,
-        select: BLOG_POST_SELECT,
-        orderBy: { publishedAt: 'desc' },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      this.prisma.blogPost.count({ where }),
+    const [posts, agg] = await Promise.all([
+      base
+        .orderBy((p) => p.publishedAt.desc())
+        .offset((page - 1) * pageSize)
+        .limit(pageSize)
+        .all(),
+      countBase.aggregate((a) => ({ total: a.count() })),
     ]);
-
-    return { posts, total };
+    return { posts: asRows(posts), total: agg.total };
   }
 
   async create(data: {
@@ -102,22 +103,26 @@ export class BlogPostRepo {
     metaTitle: string | null;
     metaDescription: string | null;
   }): Promise<BlogPostRow> {
-    return this.prisma.blogPost.create({ data, select: BLOG_POST_SELECT });
+    return requireRow(asRow(await this.withRelations().create(data)));
   }
 
   async update(id: string, data: BlogPostUpdateData): Promise<BlogPostRow> {
-    return this.prisma.blogPost.update({ where: { id }, data, select: BLOG_POST_SELECT });
+    return requireRow(asRow(await this.withRelations().where({ id }).updateFirst(data)));
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.blogPost.delete({ where: { id } });
+    await this.prisma.orm.public.BlogPost.where({ id }).deleteFirst();
   }
 
   async incrementViewCount(id: string): Promise<BlogPostRow> {
-    return this.prisma.blogPost.update({
-      where: { id },
-      data: { viewCount: { increment: 1 } },
-      select: BLOG_POST_SELECT,
-    });
+    return requireRow(
+      asRow(
+        await this.withRelations()
+          .where({ id })
+          .updateFirst((p, { fns }) => ({
+            viewCount: fns.raw`${p.viewCount} + 1`.returns('pg/int4@1'),
+          })),
+      ),
+    );
   }
 }

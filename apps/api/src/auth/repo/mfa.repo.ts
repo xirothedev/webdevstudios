@@ -1,4 +1,4 @@
-import { MFAMethod } from '@prisma/client';
+import { MFAMethod } from '@/prisma/enums';
 import { Injectable } from '@nestjs/common';
 import * as argon2 from 'argon2';
 
@@ -10,11 +10,19 @@ type TotpMethodRow = {
   isVerified: boolean;
 };
 
-// Concept-level repo over userMFAMethod + mFABackupCode (+ the legacy
+// Concept-level repo over MfaMethod + MfaBackupCode (+ the legacy
 // User.mfaSecret column) — one MFA concept spans three tables.
 @Injectable()
 export class MfaRepo {
   constructor(private readonly prisma: PrismaService) {}
+
+  private get methods() {
+    return this.prisma.orm.public.MfaMethod;
+  }
+
+  private get backupCodes() {
+    return this.prisma.orm.public.MfaBackupCode;
+  }
 
   async resolveSecret(userId: string): Promise<string | null> {
     const method = await this.findActiveTotp(userId);
@@ -22,56 +30,45 @@ export class MfaRepo {
       return method.secret;
     }
 
-    // Legacy fallback: accounts predating UserMFAMethod keep their TOTP secret on User
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { mfaSecret: true },
-    });
+    // Legacy fallback: accounts predating MfaMethod keep their TOTP secret on User
+    const user = await this.prisma.orm.public.User.where({ id: userId })
+      .select('mfaSecret')
+      .first();
     return user?.mfaSecret ?? null;
   }
 
   async findActiveTotp(userId: string): Promise<TotpMethodRow | null> {
-    return this.prisma.userMFAMethod.findFirst({
-      where: { userId, methodType: MFAMethod.TOTP, isActive: true },
-      select: { id: true, secret: true, isVerified: true },
-    });
+    return this.methods
+      .where({ userId, methodType: MFAMethod.TOTP, isActive: true })
+      .select('id', 'secret', 'isVerified')
+      .first();
   }
 
   async provisionTotp(userId: string, secret: string, backupCodeHashes: string[]): Promise<void> {
-    await this.prisma.userMFAMethod.create({
-      data: {
-        userId,
-        methodType: MFAMethod.TOTP,
-        secret,
-        isActive: false,
-        isVerified: false,
-      },
+    await this.methods.create({
+      userId,
+      methodType: MFAMethod.TOTP,
+      secret,
+      isActive: false,
+      isVerified: false,
     });
-    await this.prisma.mFABackupCode.createMany({
-      data: backupCodeHashes.map((code) => ({ userId, code })),
-    });
+    await this.backupCodes.createAll(backupCodeHashes.map((code) => ({ userId, code })));
   }
 
   async activateTotp(id: string): Promise<void> {
-    await this.prisma.userMFAMethod.update({
-      where: { id },
-      data: { isVerified: true, isActive: true },
-    });
+    await this.methods.where({ id }).updateFirst({ isVerified: true, isActive: true });
   }
 
   async verifyBackupCodeAndConsume(userId: string, code: string): Promise<boolean> {
-    const candidates = await this.prisma.mFABackupCode.findMany({
-      where: { userId, isUsed: false },
-    });
+    const candidates = await this.backupCodes.where({ userId, isUsed: false }).all();
 
     for (const candidate of candidates) {
       try {
         if (await argon2.verify(candidate.code, code)) {
-          // ponytail: find-then-mark allows double-spend under concurrent verifies; conditional updateMany if that matters
-          await this.prisma.mFABackupCode.update({
-            where: { id: candidate.id },
-            data: { isUsed: true, usedAt: new Date() },
-          });
+          // ponytail: find-then-mark allows double-spend under concurrent verifies; conditional updateAll if that matters
+          await this.backupCodes
+            .where({ id: candidate.id })
+            .updateFirst({ isUsed: true, usedAt: new Date() });
           return true;
         }
       } catch {

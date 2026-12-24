@@ -20,7 +20,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { ProductSlug } from '@prisma/client';
+import { ProductSlug } from '@/prisma/enums';
 
 /**
  * Map product slug to image URL (hardcoded in frontend)

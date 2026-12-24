@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EventType } from '@prisma/client';
+import { EventType } from '@/prisma/enums';
 
 import { parseISO } from 'date-fns';
 
@@ -81,7 +81,7 @@ export class EventsService {
       startDate: event.startDate,
       endDate: event.endDate,
       location: event.location ?? undefined,
-      type: event.type,
+      type: event.eventType,
       organizer: event.organizer ?? undefined,
       attendees: event.attendees ?? undefined,
       surveyLink: event.surveyLink ?? undefined,

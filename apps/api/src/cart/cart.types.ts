@@ -20,7 +20,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { Cart, CartItem, Product, ProductSizeStock } from '@prisma/client';
+import type { Cart, CartItem, Product, ProductSizeStock } from '@/prisma/models';
 
 export type ProductWithStock = Product & {
   sizeStocks: ProductSizeStock[];

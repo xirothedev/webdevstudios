@@ -52,6 +52,7 @@
       // These loops must stay sequential: each iteration depends on the previous
       // database write or external call (stock reservation, MFA counters, uploads).
       "files": [
+        "apps/api/prisma/seed.ts",
         "apps/api/prisma/blog.seed.ts",
         "apps/api/scripts/rewrite-media-urls-to-keys.ts",
         "apps/api/scripts/upload-blog-content.ts",
@@ -105,6 +106,9 @@
     "build/**",
     "www/**",
     "test-results/**",
-    "**/next-env.d.ts"
+    "**/next-env.d.ts",
+    ".agents/skills/**",
+    "apps/api/src/prisma/contract.json",
+    "apps/api/src/prisma/contract.d.ts"
   ]
 }
