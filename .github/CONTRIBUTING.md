@@ -83,9 +83,8 @@ By participating in this project, you agree to:
 
    ```bash
    cd apps/api
-   bun run prisma:migrate
-   bun run prisma:generate
-   bun run prisma:seed
+   bun run db:migrate
+   bun run db:seed
    ```
 
 5. **Start development servers**:
