@@ -20,24 +20,15 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
-import { Suspense } from 'react';
-import { connection } from 'next/server';
-
 import { AdminBlogEditPageClient } from './AdminBlogEditPageClient';
 
-export const metadata = {
-  title: 'Chỉnh sửa Blog - Admin',
-};
-
-async function AdminBlogEditContent() {
-  await connection();
-  return <AdminBlogEditPageClient />;
+// Required by cacheComponents - must return at least one result
+export async function generateStaticParams() {
+  // Return placeholder since admin pages are dynamic
+  // but cacheComponents requires at least one param
+  return [{ id: 'placeholder' }];
 }
 
-export default function AdminBlogEditPage() {
-  return (
-    <Suspense>
-      <AdminBlogEditContent />
-    </Suspense>
-  );
+export default function AdminBlogEditPage({ params }: { params: Promise<{ id: string }> }) {
+  return <AdminBlogEditPageClient params={params} />;
 }
