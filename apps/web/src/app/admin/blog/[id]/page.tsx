@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Copyright (c) 2026 Xiro The Dev <lethanhtrung.trungle@gmail.com>
  *
@@ -21,15 +23,6 @@
  */
 
 import { AdminBlogEditPageClient } from './AdminBlogEditPageClient';
-
-export const metadata = {
-  title: 'Chỉnh sửa Blog - Admin',
-};
-
-// Required by cacheComponents - must return at least one result
-export async function generateStaticParams() {
-  return [{ id: 'placeholder' }];
-}
 
 export default function AdminBlogEditPage() {
   return <AdminBlogEditPageClient />;
