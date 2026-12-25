@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Copyright (c) 2026 Xiro The Dev <lethanhtrung.trungle@gmail.com>
  *
@@ -22,8 +20,24 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  */
 
+import { Suspense } from 'react';
+import { connection } from 'next/server';
+
 import { AdminBlogEditPageClient } from './AdminBlogEditPageClient';
 
-export default function AdminBlogEditPage() {
+export const metadata = {
+  title: 'Chỉnh sửa Blog - Admin',
+};
+
+async function AdminBlogEditContent() {
+  await connection();
   return <AdminBlogEditPageClient />;
+}
+
+export default function AdminBlogEditPage() {
+  return (
+    <Suspense>
+      <AdminBlogEditContent />
+    </Suspense>
+  );
 }
