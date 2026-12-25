@@ -53,8 +53,12 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (slug === 'placeholder') {
+    return { title: 'Blog Post - WebDev Studios' };
+  }
+
   try {
-    const { slug } = await params;
     const post = await blogApi.getPostBySlug(slug, false);
 
     return {
@@ -74,9 +78,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (slug === 'placeholder') {
+    notFound();
+  }
+
   let post: Awaited<ReturnType<typeof blogApi.getPostBySlug>>;
   try {
-    const { slug } = await params;
     post = await blogApi.getPostBySlug(slug, true);
   } catch (error) {
     console.error('Error fetching blog post:', error);

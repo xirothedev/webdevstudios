@@ -23,14 +23,15 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { use } from 'react';
+import { useParams } from 'next/navigation';
 
 import { AdminHeader } from '@/components/admin/AdminHeader';
 import { BlogEditor } from '@/components/admin/BlogEditor';
 import { blogApi } from '@/lib/api/blog';
 
-export function AdminBlogEditPageClient({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function AdminBlogEditPageClient() {
+  const params = useParams<{ id: string }>();
+  const id = params.id;
 
   const {
     data: post,
