@@ -35,9 +35,6 @@ lerna-debug.log*
 .env.production
 .env.staging
 
-# Vercel
-.vercel
-
 # TypeScript
 **/*.tsbuildinfo
 next-env.d.ts
@@ -69,8 +66,10 @@ apps/api/src/generated
 
 # OS
 Thumbs.db
-.DS_Store
 
-# Logs
-logs
-*.log
+# Local tooling / artifacts
+.agents
+.claude
+.playwright-mcp
+playwright-report
+test-results

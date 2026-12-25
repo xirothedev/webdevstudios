@@ -24,7 +24,8 @@ COPY . .
 
 # Build the web app with Bun
 WORKDIR /app/apps/web
-RUN bun run build
+RUN --mount=type=cache,target=/app/apps/web/.next/cache \
+    bun run build
 WORKDIR /app
 
 # Production runner stage
