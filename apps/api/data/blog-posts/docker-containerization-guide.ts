@@ -75,7 +75,7 @@ services:
     ports:
       - "3000:3000"
   db:
-    image: postgres:15
+    image: postgres:19
     environment:
       POSTGRES_PASSWORD: password
 \`\`\`
