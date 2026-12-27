@@ -4,13 +4,14 @@ on:
   push:
     tags: ['v*']
 
-concurrency:
-  group: cd-${{ github.ref_name }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
   id-token: write # OIDC role assumption for AWS
+
+concurrency:
+  group: cd-${{ github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   build-push:
@@ -19,7 +20,6 @@ jobs:
     environment: build # OIDC sub claim must match the role's environment condition
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix:
         include:
           - app: api

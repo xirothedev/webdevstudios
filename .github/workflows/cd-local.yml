@@ -12,12 +12,13 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
-concurrency:
-  group: cd-rehearsal-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
+
+concurrency:
+  group: cd-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   images:
@@ -26,7 +27,6 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix:
         include:
           - app: api
