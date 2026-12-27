@@ -4,7 +4,6 @@ on:
   push:
     tags: ['v*']
 
-
 permissions:
   contents: read
   id-token: write # OIDC role assumption for AWS
